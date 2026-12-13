@@ -1,272 +1,322 @@
-#!/usr/bin/env node
-// Compares a reference image with a candidate capture and writes:
-//   difference.png  per-channel |ref - candidate| (the "difference" blend mode)
-//   heatmap.png     per-pixel change mapped to a cold→hot ramp, over a dimmed reference
-//   diffmask.png    pixelmatch output (anti-aliasing aware mismatch mask)
-//   overlay.png     50% onion-skin blend of both images
-//   side-by-side.png
-//   report.json     mismatch score plus the worst regions on a grid
-//   index.html      interactive viewer (swipe, onion, difference, heatmap)
-//
-// Usage: node tools/pixel/compare.mjs <reference.png> <candidate.png> [--out dir]
-//        [--threshold 0.1] [--cell 32] [--bg 255,255,255] [--name label]
-import fs from "node:fs";
-import path from "node:path";
-import { parseArgs } from "node:util";
+// Compares a reference image with an actual image and writes every artifact the
+// viewer and other tools need: pixelmatch diff, difference blend, heatmap,
+// 50% overlay, side-by-side strip and a JSON report with mismatch regions.
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import pixelmatch from "pixelmatch";
-import { PNG } from "pngjs";
-import { readPng, writePng, padTo, flatten, blank } from "./png.mjs";
+import { blit, createImage, crop, flatten, pad, resize, saveImage } from "./image.mjs";
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    out: { type: "string" },
-    threshold: { type: "string", default: "0.1" },
-    cell: { type: "string", default: "32" },
-    bg: { type: "string", default: "255,255,255" },
-    name: { type: "string" },
-  },
-});
+const PAD = [255, 0, 255, 255];
 
-if (positionals.length !== 2) {
-  console.error("usage: compare.mjs <reference.png> <candidate.png> [--out dir]");
-  process.exit(2);
-}
-
-const [refPath, candPath] = positionals;
-const name = values.name ?? path.basename(candPath, path.extname(candPath));
-const outDir = values.out ?? path.join("design", "pixel-reports", name);
-const threshold = Number(values.threshold);
-const cell = Number(values.cell);
-const bg = values.bg.split(",").map(Number);
-fs.mkdirSync(outDir, { recursive: true });
-
-const refRaw = readPng(refPath);
-const candRaw = readPng(candPath);
-const width = Math.max(refRaw.width, candRaw.width);
-const height = Math.max(refRaw.height, candRaw.height);
-const ref = flatten(padTo(refRaw, width, height), bg);
-const cand = flatten(padTo(candRaw, width, height), bg);
-const total = width * height;
-
-// pixelmatch mask: counts pixels a person would see as different.
-const mask = new PNG({ width, height });
-const mismatched = pixelmatch(ref.data, cand.data, mask.data, width, height, {
-  threshold,
-  includeAA: false,
-  alpha: 0.15,
-  diffColor: [255, 40, 90],
-  aaColor: [255, 200, 0],
-});
-
-// Difference blend and per-pixel delta (0..1, perceptual luma weights).
-const difference = new PNG({ width, height });
-const delta = new Float32Array(total);
-let deltaSum = 0;
-for (let p = 0, i = 0; p < total; p++, i += 4) {
-  const dr = Math.abs(ref.data[i] - cand.data[i]);
-  const dg = Math.abs(ref.data[i + 1] - cand.data[i + 1]);
-  const db = Math.abs(ref.data[i + 2] - cand.data[i + 2]);
-  difference.data[i] = dr;
-  difference.data[i + 1] = dg;
-  difference.data[i + 2] = db;
-  difference.data[i + 3] = 255;
-  const d = (0.299 * dr + 0.587 * dg + 0.114 * db) / 255;
-  delta[p] = d;
-  deltaSum += d;
-}
-
-// Heatmap: blur the delta field at quarter size so clusters of small errors
-// (a 1px border, a shifted baseline) read as a region, then color it.
-const qw = Math.ceil(width / 4);
-const qh = Math.ceil(height / 4);
-let quarter = new Float32Array(qw * qh);
-for (let y = 0; y < height; y++) {
-  for (let x = 0; x < width; x++) {
-    const q = (y >> 2) * qw + (x >> 2);
-    quarter[q] = Math.max(quarter[q], delta[y * width + x]);
+/**
+ * Brings both images to the same size.
+ * fit: "none"   pad the smaller one with magenta (padding counts as mismatch)
+ *      "width"  scale the reference to the actual's width, keep aspect, then pad
+ *      "stretch" scale the reference to exactly the actual's size
+ *      "crop"   crop both to the overlapping top-left area
+ */
+export function align(reference, actual, fit = "none") {
+  let ref = reference;
+  let act = actual;
+  if (fit === "width" && ref.width !== act.width) {
+    ref = resize(ref, act.width, (ref.height * act.width) / ref.width);
+  } else if (fit === "stretch") {
+    ref = resize(ref, act.width, act.height);
+  } else if (fit === "crop") {
+    const width = Math.min(ref.width, act.width);
+    const height = Math.min(ref.height, act.height);
+    ref = crop(ref, { x: 0, y: 0, width, height });
+    act = crop(act, { x: 0, y: 0, width, height });
   }
+  const width = Math.max(ref.width, act.width);
+  const height = Math.max(ref.height, act.height);
+  return {
+    reference: pad(ref, width, height, PAD),
+    actual: pad(act, width, height, PAD),
+    width,
+    height,
+  };
 }
-quarter = boxBlur(boxBlur(quarter, qw, qh, 2), qw, qh, 2);
-let qMax = 0;
-for (const v of quarter) qMax = Math.max(qMax, v);
-const heat = new PNG({ width, height });
-for (let y = 0; y < height; y++) {
-  for (let x = 0; x < width; x++) {
-    const i = (y * width + x) * 4;
-    const v = qMax > 0 ? quarter[(y >> 2) * qw + (x >> 2)] / qMax : 0;
-    const luma = (ref.data[i] * 0.299 + ref.data[i + 1] * 0.587 + ref.data[i + 2] * 0.114) | 0;
-    const base = 40 + luma * 0.25;
-    const [hr, hg, hb] = ramp(v);
-    const a = Math.min(1, v * 1.4);
-    heat.data[i] = base * (1 - a) + hr * a;
-    heat.data[i + 1] = base * (1 - a) + hg * a;
-    heat.data[i + 2] = base * (1 - a) + hb * a;
-    heat.data[i + 3] = 255;
+
+/** Absolute per-channel difference, the same as CSS mix-blend-mode: difference. */
+export function differenceBlend(a, b) {
+  const out = createImage(a.width, a.height);
+  for (let i = 0; i < a.data.length; i += 4) {
+    out.data[i] = Math.abs(a.data[i] - b.data[i]);
+    out.data[i + 1] = Math.abs(a.data[i + 1] - b.data[i + 1]);
+    out.data[i + 2] = Math.abs(a.data[i + 2] - b.data[i + 2]);
+    out.data[i + 3] = 255;
   }
+  return out;
 }
 
-// Onion overlay and side by side.
-const overlay = new PNG({ width, height });
-for (let i = 0; i < overlay.data.length; i++) {
-  overlay.data[i] = (ref.data[i] + cand.data[i]) >> 1;
+export function overlay(a, b, opacity = 0.5) {
+  const out = createImage(a.width, a.height);
+  for (let i = 0; i < a.data.length; i += 4) {
+    for (let k = 0; k < 3; k++) {
+      out.data[i + k] = Math.round(a.data[i + k] * (1 - opacity) + b.data[i + k] * opacity);
+    }
+    out.data[i + 3] = 255;
+  }
+  return out;
 }
-const gap = 16;
-const side = blank(width * 2 + gap, height, [127, 127, 127, 255]);
-PNG.bitblt(ref, side, 0, 0, width, height, 0, 0);
-PNG.bitblt(cand, side, 0, 0, width, height, width + gap, 0);
 
-// Grid regions ranked by mean change, so fixes can start at the worst area.
-const cols = Math.ceil(width / cell);
-const rows = Math.ceil(height / cell);
-const regions = [];
-for (let r = 0; r < rows; r++) {
-  for (let c = 0; c < cols; c++) {
+function grayscaleFaded(image, alpha = 0.25) {
+  const out = createImage(image.width, image.height);
+  for (let i = 0; i < image.data.length; i += 4) {
+    const y = 0.299 * image.data[i] + 0.587 * image.data[i + 1] + 0.114 * image.data[i + 2];
+    const v = Math.round(255 + (y - 255) * alpha);
+    out.data[i] = out.data[i + 1] = out.data[i + 2] = v;
+    out.data[i + 3] = 255;
+  }
+  return out;
+}
+
+// Perceptually ordered ramp: transparent → blue → cyan → yellow → red.
+const RAMP = [
+  [0.0, [37, 99, 235]],
+  [0.35, [6, 182, 212]],
+  [0.65, [250, 204, 21]],
+  [1.0, [239, 68, 68]],
+];
+
+function rampColor(t) {
+  for (let i = 1; i < RAMP.length; i++) {
+    if (t <= RAMP[i][0]) {
+      const [t0, c0] = RAMP[i - 1];
+      const [t1, c1] = RAMP[i];
+      const f = (t - t0) / (t1 - t0);
+      return c0.map((c, k) => Math.round(c + (c1[k] - c) * f));
+    }
+  }
+  return RAMP[RAMP.length - 1][1];
+}
+
+function boxBlur(values, w, h, radius) {
+  const tmp = new Float32Array(values.length);
+  const out = new Float32Array(values.length);
+  for (let y = 0; y < h; y++) {
     let sum = 0;
-    let n = 0;
-    let off = 0;
-    for (let y = r * cell; y < Math.min(height, (r + 1) * cell); y++) {
-      for (let x = c * cell; x < Math.min(width, (c + 1) * cell); x++) {
-        const d = delta[y * width + x];
-        sum += d;
-        n++;
-        if (d > 0.1) off++;
-      }
-    }
-    if (off > 0) regions.push({ x: c * cell, y: r * cell, w: cell, h: cell, meanDelta: +(sum / n).toFixed(4), changed: off });
-  }
-}
-regions.sort((a, b) => b.meanDelta - a.meanDelta);
-
-const report = {
-  name,
-  reference: path.resolve(refPath),
-  candidate: path.resolve(candPath),
-  size: { reference: [refRaw.width, refRaw.height], candidate: [candRaw.width, candRaw.height], sameSize: refRaw.width === candRaw.width && refRaw.height === candRaw.height },
-  mismatchedPixels: mismatched,
-  mismatchPercent: +((mismatched / total) * 100).toFixed(3),
-  meanDeltaPercent: +((deltaSum / total) * 100).toFixed(3),
-  matchScore: +(100 - (mismatched / total) * 100).toFixed(2),
-  threshold,
-  worstRegions: regions.slice(0, 12),
-};
-
-const files = {
-  reference: "reference.png",
-  candidate: "candidate.png",
-  difference: "difference.png",
-  heatmap: "heatmap.png",
-  diffmask: "diffmask.png",
-  overlay: "overlay.png",
-  sideBySide: "side-by-side.png",
-};
-writePng(path.join(outDir, files.reference), ref);
-writePng(path.join(outDir, files.candidate), cand);
-writePng(path.join(outDir, files.difference), difference);
-writePng(path.join(outDir, files.heatmap), heat);
-writePng(path.join(outDir, files.diffmask), mask);
-writePng(path.join(outDir, files.overlay), overlay);
-writePng(path.join(outDir, files.sideBySide), side);
-fs.writeFileSync(path.join(outDir, "report.json"), JSON.stringify(report, null, 2));
-fs.writeFileSync(path.join(outDir, "index.html"), viewer(report, files, width, height));
-
-console.log(`${name}: match ${report.matchScore}% (${mismatched} px differ, mean delta ${report.meanDeltaPercent}%)`);
-if (!report.size.sameSize) console.log(`  size differs: reference ${refRaw.width}x${refRaw.height}, candidate ${candRaw.width}x${candRaw.height}`);
-for (const r of report.worstRegions.slice(0, 5)) console.log(`  hot region at ${r.x},${r.y} (${r.w}x${r.h}) mean delta ${(r.meanDelta * 100).toFixed(1)}%`);
-console.log(`  report: ${path.join(outDir, "index.html")}`);
-
-function boxBlur(src, w, h, radius) {
-  const tmp = new Float32Array(src.length);
-  const out = new Float32Array(src.length);
-  for (let y = 0; y < h; y++) {
+    for (let x = -radius; x <= radius; x++) sum += values[y * w + Math.min(w - 1, Math.max(0, x))];
     for (let x = 0; x < w; x++) {
-      let s = 0, n = 0;
-      for (let k = -radius; k <= radius; k++) {
-        const xx = x + k;
-        if (xx >= 0 && xx < w) { s += src[y * w + xx]; n++; }
-      }
-      tmp[y * w + x] = s / n;
+      tmp[y * w + x] = sum / (2 * radius + 1);
+      const add = Math.min(w - 1, x + radius + 1);
+      const sub = Math.max(0, x - radius);
+      sum += values[y * w + add] - values[y * w + sub];
     }
   }
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let s = 0, n = 0;
-      for (let k = -radius; k <= radius; k++) {
-        const yy = y + k;
-        if (yy >= 0 && yy < h) { s += tmp[yy * w + x]; n++; }
-      }
-      out[y * w + x] = s / n;
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -radius; y <= radius; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / (2 * radius + 1);
+      const add = Math.min(h - 1, y + radius + 1);
+      const sub = Math.max(0, y - radius);
+      sum += tmp[add * w + x] - tmp[sub * w + x];
     }
   }
   return out;
 }
 
-// Blue → cyan → yellow → red.
-function ramp(t) {
-  const stops = [
-    [0, [30, 60, 200]],
-    [0.35, [0, 200, 220]],
-    [0.65, [255, 220, 0]],
-    [1, [255, 30, 60]],
-  ];
-  for (let s = 1; s < stops.length; s++) {
-    const [t1, c1] = stops[s];
-    const [t0, c0] = stops[s - 1];
-    if (t <= t1) {
-      const k = (t - t0) / (t1 - t0);
-      return c0.map((v, j) => v + (c1[j] - v) * k);
+/**
+ * Heatmap of where mismatches concentrate. `magnitude` holds a 0..1 value per
+ * pixel. Density is computed at quarter size, blurred twice, then upsampled.
+ */
+export function heatmap(base, magnitude, { scale = 4, radius = 3 } = {}) {
+  const { width, height } = base;
+  const w = Math.ceil(width / scale);
+  const h = Math.ceil(height / scale);
+  let grid = new Float32Array(w * h);
+  for (let y = 0; y < height; y++) {
+    const gy = Math.floor(y / scale) * w;
+    for (let x = 0; x < width; x++) grid[gy + Math.floor(x / scale)] += magnitude[y * width + x];
+  }
+  for (let i = 0; i < grid.length; i++) grid[i] /= scale * scale;
+  grid = boxBlur(boxBlur(grid, w, h, radius), w, h, radius);
+  let max = 0;
+  for (const v of grid) if (v > max) max = v;
+  const out = grayscaleFaded(base, 0.35);
+  if (max === 0) return out;
+  for (let y = 0; y < height; y++) {
+    const fy = Math.min(h - 1, Math.max(0, (y + 0.5) / scale - 0.5));
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(h - 1, y0 + 1);
+    const wy = fy - y0;
+    for (let x = 0; x < width; x++) {
+      const fx = Math.min(w - 1, Math.max(0, (x + 0.5) / scale - 0.5));
+      const x0 = Math.floor(fx);
+      const x1 = Math.min(w - 1, x0 + 1);
+      const wx = fx - x0;
+      const v =
+        (grid[y0 * w + x0] * (1 - wx) + grid[y0 * w + x1] * wx) * (1 - wy) +
+        (grid[y1 * w + x0] * (1 - wx) + grid[y1 * w + x1] * wx) * wy;
+      const t = Math.sqrt(v / max); // sqrt lifts faint areas so they stay visible
+      if (t < 0.02) continue;
+      const [r, g, b] = rampColor(t);
+      const a = Math.min(0.85, 0.25 + t * 0.6);
+      const i = (y * width + x) * 4;
+      out.data[i] = Math.round(out.data[i] * (1 - a) + r * a);
+      out.data[i + 1] = Math.round(out.data[i + 1] * (1 - a) + g * a);
+      out.data[i + 2] = Math.round(out.data[i + 2] * (1 - a) + b * a);
     }
   }
-  return stops.at(-1)[1];
+  return out;
 }
 
-function viewer(report, f, w, h) {
-  const regions = JSON.stringify(report.worstRegions);
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${report.name} · pixel diff</title>
-<style>
-:root{color-scheme:dark;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;background:#0a0a0a;color:#ededed}
-header{position:sticky;top:0;z-index:2;display:flex;gap:16px;align-items:center;padding:10px 16px;background:#111;border-bottom:1px solid #222}
-h1{font-size:13px;margin:0;font-weight:600}.score{font-variant-numeric:tabular-nums;color:#a1a1a1}
-.tabs{display:flex;gap:2px;background:#1a1a1a;border-radius:8px;padding:2px}
-.tabs button{all:unset;cursor:pointer;padding:4px 10px;border-radius:6px;color:#a1a1a1}
-.tabs button[aria-pressed=true]{background:#2a2a2a;color:#fff}
-label{display:flex;gap:6px;align-items:center;color:#a1a1a1}
-main{padding:24px;overflow:auto}
-.stage{position:relative;width:${w}px;height:${h}px;transform-origin:0 0}
-.stage img{position:absolute;inset:0;width:${w}px;height:${h}px;image-rendering:pixelated}
-.box{position:absolute;outline:1px solid #ff2a5a;background:#ff2a5a22;pointer-events:none}
-.swipe-line{position:absolute;top:0;bottom:0;width:1px;background:#ff2a5a}
-kbd{font:11px ui-monospace,monospace;padding:1px 4px;border:1px solid #333;border-radius:4px;color:#a1a1a1}
-</style></head><body>
-<header><h1>${report.name}</h1><span class="score">match ${report.matchScore}% · ${report.mismatchedPixels} px · mean Δ ${report.meanDeltaPercent}%</span>
-<div class="tabs" id="modes"></div>
-<label>mix <input id="mix" type="range" min="0" max="100" value="50"></label>
-<label>zoom <input id="zoom" type="range" min="25" max="400" value="100"></label>
-<label><input id="boxes" type="checkbox"> hot regions</label>
-<span><kbd>1</kbd>–<kbd>7</kbd> modes · <kbd>space</kbd> flip</span></header>
-<main><div class="stage" id="stage"></div></main>
-<script>
-const f=${JSON.stringify(f)};const regions=${regions};
-const modes=["swipe","onion","difference","heatmap","mask","reference","candidate"];
-let mode="swipe",flip=false;const stage=document.getElementById("stage"),mix=document.getElementById("mix");
-const tabs=document.getElementById("modes");
-modes.forEach((m,i)=>{const b=document.createElement("button");b.textContent=m;b.onclick=()=>set(m);tabs.append(b)});
-function img(src,style=""){return '<img src="'+src+'" style="'+style+'">'}
-function render(){
-  const v=mix.value/100;let h="";
-  if(mode==="swipe"){const x=${w}*v;h=img(f.reference)+img(f.candidate,"clip-path:inset(0 0 0 "+x+"px)")+'<div class="swipe-line" style="left:'+x+'px"></div>'}
-  else if(mode==="onion")h=img(f.reference)+img(f.candidate,"opacity:"+v);
-  else if(mode==="difference")h=img(f.reference)+img(f.candidate,"mix-blend-mode:difference");
-  else if(mode==="heatmap")h=img(f.heatmap);
-  else if(mode==="mask")h=img(f.diffmask);
-  else h=img(flip?(mode==="reference"?f.candidate:f.reference):f[mode]);
-  if(document.getElementById("boxes").checked)h+=regions.map(r=>'<div class="box" style="left:'+r.x+'px;top:'+r.y+'px;width:'+r.w+'px;height:'+r.h+'px"></div>').join("");
-  stage.innerHTML=h;[...tabs.children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===mode));
+/** Groups flagged pixels into bounding boxes using a coarse cell grid. */
+export function findRegions(mask, width, height, { cell = 8, limit = 25 } = {}) {
+  const cw = Math.ceil(width / cell);
+  const ch = Math.ceil(height / cell);
+  const counts = new Uint32Array(cw * ch);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (mask[y * width + x]) counts[Math.floor(y / cell) * cw + Math.floor(x / cell)]++;
+    }
+  }
+  const seen = new Uint8Array(cw * ch);
+  const regions = [];
+  const stack = [];
+  for (let start = 0; start < counts.length; start++) {
+    if (!counts[start] || seen[start]) continue;
+    let minX = Infinity, minY = Infinity, maxX = -1, maxY = -1, pixels = 0;
+    stack.push(start);
+    seen[start] = 1;
+    while (stack.length) {
+      const c = stack.pop();
+      const cx = c % cw;
+      const cy = (c - cx) / cw;
+      pixels += counts[c];
+      minX = Math.min(minX, cx); maxX = Math.max(maxX, cx);
+      minY = Math.min(minY, cy); maxY = Math.max(maxY, cy);
+      // 8-neighbourhood plus one cell of slack so nearby specks merge.
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+          const n = ny * cw + nx;
+          if (counts[n] && !seen[n]) {
+            seen[n] = 1;
+            stack.push(n);
+          }
+        }
+      }
+    }
+    const x = minX * cell;
+    const y = minY * cell;
+    regions.push({
+      x,
+      y,
+      width: Math.min(width, (maxX + 1) * cell) - x,
+      height: Math.min(height, (maxY + 1) * cell) - y,
+      pixels,
+    });
+  }
+  regions.sort((a, b) => b.pixels - a.pixels);
+  return regions.slice(0, limit);
 }
-function set(m){mode=m;render()}
-mix.oninput=render;document.getElementById("boxes").onchange=render;
-document.getElementById("zoom").oninput=e=>stage.style.transform="scale("+e.target.value/100+")";
-addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=modes.length)set(modes[n-1]);if(e.code==="Space"){e.preventDefault();flip=!flip;if(mode==="reference"||mode==="candidate")render();else set(mode==="reference"?"candidate":"reference")}});
-render();
-</script></body></html>`;
+
+/**
+ * Compares two decoded images. Returns the artifacts in memory plus a report.
+ * options.threshold   pixelmatch colour threshold 0..1 (lower = stricter), default 0.1
+ * options.includeAA   count anti-aliasing pixels as mismatches, default false
+ * options.fit         see align()
+ * options.background  RGB used to flatten transparency, default white
+ * options.maxMismatch percent of mismatched pixels allowed for `pass`, default 0.5
+ * options.minScore    alternative pass rule: matchScore (100 - mismatch%) must reach it
+ */
+export function compareImages(referenceInput, actualInput, options = {}) {
+  const {
+    threshold = 0.1,
+    includeAA = false,
+    fit = "none",
+    background = [255, 255, 255],
+    maxMismatch = 0.5,
+    minScore,
+  } = options;
+  const aligned = align(flatten(referenceInput, background), flatten(actualInput, background), fit);
+  const { reference, actual, width, height } = aligned;
+
+  const maskImage = createImage(width, height);
+  const mismatched = pixelmatch(reference.data, actual.data, maskImage.data, width, height, {
+    threshold,
+    includeAA,
+    diffMask: true,
+    diffColor: [255, 0, 0],
+    aaColor: [255, 255, 0],
+  });
+
+  const total = width * height;
+  const mask = new Uint8Array(total);
+  const magnitude = new Float32Array(total);
+  const diff = grayscaleFaded(actual, 0.25);
+  let deltaSum = 0;
+  for (let p = 0, i = 0; p < total; p++, i += 4) {
+    const d = Math.max(
+      Math.abs(reference.data[i] - actual.data[i]),
+      Math.abs(reference.data[i + 1] - actual.data[i + 1]),
+      Math.abs(reference.data[i + 2] - actual.data[i + 2]),
+    );
+    deltaSum += d;
+    const isDiff = maskImage.data[i + 3] > 0 && maskImage.data[i + 1] === 0;
+    const isAA = maskImage.data[i + 3] > 0 && maskImage.data[i + 1] === 255;
+    if (isDiff) {
+      mask[p] = 1;
+      magnitude[p] = Math.max(0.25, d / 255);
+      diff.data[i] = 239; diff.data[i + 1] = 68; diff.data[i + 2] = 68;
+    } else if (isAA) {
+      diff.data[i] = 250; diff.data[i + 1] = 204; diff.data[i + 2] = 21;
+    }
+  }
+
+  const gap = 8;
+  const strip = createImage(width * 3 + gap * 2, height, [24, 24, 27, 255]);
+  blit(strip, reference, 0, 0);
+  blit(strip, actual, width + gap, 0);
+  blit(strip, diff, (width + gap) * 2, 0);
+
+  const mismatchPercent = (mismatched / total) * 100;
+  const report = {
+    width,
+    height,
+    referenceSize: { width: referenceInput.width, height: referenceInput.height },
+    actualSize: { width: actualInput.width, height: actualInput.height },
+    sizeMismatch:
+      referenceInput.width !== actualInput.width || referenceInput.height !== actualInput.height,
+    fit,
+    threshold,
+    mismatchedPixels: mismatched,
+    totalPixels: total,
+    mismatchPercent: Number(mismatchPercent.toFixed(4)),
+    matchScore: Number((100 - mismatchPercent).toFixed(4)),
+    meanChannelDelta: Number((deltaSum / total).toFixed(3)),
+    maxMismatch: minScore == null ? maxMismatch : undefined,
+    minScore,
+    pass: minScore == null ? mismatchPercent <= maxMismatch : 100 - mismatchPercent >= minScore,
+    regions: findRegions(mask, width, height),
+  };
+
+  return {
+    report,
+    images: {
+      reference,
+      actual,
+      diff,
+      difference: differenceBlend(reference, actual),
+      heatmap: heatmap(actual, magnitude),
+      overlay: overlay(reference, actual, 0.5),
+      "side-by-side": strip,
+    },
+  };
+}
+
+/** Writes compareImages() output to a directory: <name>.png files + report.json. */
+export async function writeComparison(dir, result, meta = {}) {
+  await mkdir(dir, { recursive: true });
+  await Promise.all(
+    Object.entries(result.images).map(([name, image]) => saveImage(join(dir, `${name}.png`), image)),
+  );
+  const report = { ...meta, ...result.report, createdAt: new Date().toISOString() };
+  await writeFile(join(dir, "report.json"), JSON.stringify(report, null, 2) + "\n");
+  return report;
 }

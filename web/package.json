@@ -10,9 +10,12 @@
     "test": "vitest run",
     "format": "prettier --write src *.json *.ts index.html",
     "format:check": "prettier --check src *.json *.ts index.html",
-    "pixel:capture": "node tools/pixel/capture.mjs",
-    "pixel:compare": "node tools/pixel/compare.mjs",
-    "pixel:check": "node tools/pixel/check.mjs"
+    "pixel": "node tools/pixel/pixel.mjs",
+    "pixel:capture": "node tools/pixel/pixel.mjs capture",
+    "pixel:compare": "node tools/pixel/pixel.mjs compare",
+    "pixel:check": "node tools/pixel/pixel.mjs check",
+    "pixel:view": "node tools/pixel/pixel.mjs view",
+    "pixel:test": "node --test tools/pixel/test/compare.node.mjs"
   },
   "dependencies": {
     "@codemirror/lang-css": "^6.3.1",
