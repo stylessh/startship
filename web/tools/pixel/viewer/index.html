@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pixel · diff viewer</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <header class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <span>pixel</span>
+        <span class="muted" id="run-count"></span>
+      </header>
+      <input id="search" class="search" type="search" placeholder="Filter reports" autocomplete="off" />
+      <nav id="runs" class="runs" aria-label="Reports"></nav>
+    </aside>
+
+    <main class="main">
+      <div class="toolbar">
+        <div class="segmented" id="modes" role="tablist" aria-label="Mode"></div>
+        <div class="control" id="mix-control">
+          <label for="mix" id="mix-label">Opacity</label>
+          <input id="mix" type="range" min="0" max="100" value="50" />
+          <output id="mix-value">50%</output>
+        </div>
+        <div class="spacer"></div>
+        <button class="toggle" id="regions-toggle" aria-pressed="true" title="Show mismatch regions (R)">Regions</button>
+        <div class="segmented" id="zooms" aria-label="Zoom"></div>
+      </div>
+      <div class="stage-wrap" id="stage-wrap">
+        <div class="empty" id="empty">
+          <p>No reports yet.</p>
+          <p class="muted">Run <code>npm run pixel:compare -- ref.png actual.png</code> or <code>npm run pixel:check</code>.</p>
+        </div>
+        <div class="stage" id="stage" hidden></div>
+      </div>
+    </main>
+
+    <aside class="inspector" id="inspector">
+      <section>
+        <h2 id="title">—</h2>
+        <p class="muted" id="description"></p>
+        <div class="score" id="score"></div>
+        <dl class="stats" id="stats"></dl>
+      </section>
+      <section>
+        <h3>Pixel</h3>
+        <div class="loupe" id="loupe"><p class="muted">Hover the image.</p></div>
+      </section>
+      <section>
+        <h3>Regions <span class="muted" id="region-count"></span></h3>
+        <ol class="regions" id="region-list"></ol>
+      </section>
+      <section class="keys">
+        <h3>Keys</h3>
+        <p class="muted"><kbd>1</kbd>–<kbd>7</kbd> mode · <kbd>j</kbd>/<kbd>k</kbd> report · <kbd>+</kbd>/<kbd>-</kbd> zoom · <kbd>0</kbd> fit · <kbd>r</kbd> regions · <kbd>space</kbd> hold to see reference</p>
+      </section>
+    </aside>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

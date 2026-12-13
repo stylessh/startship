@@ -12,7 +12,13 @@
     "format:check": "prettier --check src *.json *.ts index.html",
     "generate:palette": "node scripts/generate-palette.mjs",
     "canvas": "vite --host 0.0.0.0 --open /canvas.html",
-    "canvas:snapshots": "node scripts/canvas-snapshots.mjs"
+    "canvas:snapshots": "node scripts/canvas-snapshots.mjs",
+    "pixel": "node tools/pixel/pixel.mjs",
+    "pixel:capture": "node tools/pixel/pixel.mjs capture",
+    "pixel:compare": "node tools/pixel/pixel.mjs compare",
+    "pixel:check": "node tools/pixel/pixel.mjs check",
+    "pixel:view": "node tools/pixel/pixel.mjs view",
+    "pixel:test": "node --test tools/pixel/test/compare.node.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -50,11 +56,15 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.1",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19.1.17",
     "@types/react-dom": "^19.1.11",
     "@vitejs/plugin-react": "^5.1.1",
     "culori": "^4.0.2",
     "jsdom": "^26.1.0",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.66.0",
+    "pngjs": "^7.0.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.2",
     "vitest": "^4.1.12"
