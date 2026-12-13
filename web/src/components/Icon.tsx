@@ -1,6 +1,12 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   Add01Icon,
+  Alert02Icon,
+  CancelCircleIcon,
+  CheckmarkCircle02Icon,
+  GitCommitIcon,
+  InformationCircleIcon,
+  LinkSquare02Icon,
   ArchiveIcon,
   ArrowDown01Icon,
   ArrowLeft02Icon,
@@ -150,6 +156,12 @@ const icons = {
   expand: ArrowRightDoubleIcon,
   book: Book02Icon,
   navigate: Navigation03Icon,
+  alert: Alert02Icon,
+  commit: GitCommitIcon,
+  "check-circle": CheckmarkCircle02Icon,
+  "x-circle": CancelCircleIcon,
+  info: InformationCircleIcon,
+  external: LinkSquare02Icon,
 } satisfies Record<string, IconSvgElement>;
 
 export type IconName = keyof typeof icons | "github";
