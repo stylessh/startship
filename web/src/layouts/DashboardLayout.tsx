@@ -135,102 +135,93 @@ export function DashboardLayout() {
       className="sidebar"
       aria-label={mobile ? "Mobile dashboard sidebar" : "Dashboard sidebar"}
     >
-      <div className="sidebar-top">
-        <Link
-          to={url}
-          className={
-            collapsed && !mobile
-              ? "dashboard-brand dashboard-brand-mark"
-              : "dashboard-brand"
-          }
-          aria-label="Startship"
-        />
-        <button
-          className="icon-button sidebar-fold"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!collapsed}
-          onClick={() => {
-            setCollapsed(!collapsed);
-            localStorage.setItem(
-              "startship-sidebar-collapsed",
-              String(!collapsed),
-            );
-          }}
-        >
-          <Icon name="sidebar" />
-        </button>
-        <button
-          className="icon-button mobile-only"
-          aria-label="Close navigation"
-          onClick={() => ui.setNavigation(false)}
-        >
-          <Icon name="close" />
-        </button>
-      </div>
-      <div className="sidebar-workspace-row">
-        <Popover
-          id={`workspace-menu-${mobile}`}
-          className="sidebar-selector workspace-selector"
-          label={
-            projectWorkspacePending
-              ? "Loading workspace"
-              : `Workspace: ${workspace?.name || "Choose workspace"}`
-          }
-          trigger={
-            <>
-              <WorkspaceAvatar
-                workspace={projectWorkspacePending ? undefined : workspace}
-                className="workspace-initial"
-                fallback="initial"
-                ariaHidden
-              />
-              <span className="selector-name">
-                {projectWorkspacePending ? (
-                  <Skeleton width="5.5rem" />
-                ) : (
-                  workspace?.name || "Choose workspace"
-                )}
-              </span>
-              <Icon name="chevron" />
-            </>
-          }
-        >
-          <div className="menu-caption">Switch workspace</div>
-          <div className="workspace-options">
-            {workspaces.map((w) => (
-              <Link
-                key={w.id}
-                to={`/workspace/${w.id}`}
-                aria-current={w.id === workspace?.id ? "true" : undefined}
-              >
+      <div className="sidebar-head">
+        <div className="sidebar-head-row">
+          <Popover
+            id={`workspace-menu-${mobile}`}
+            className="sidebar-selector workspace-selector"
+            label={
+              projectWorkspacePending
+                ? "Loading workspace"
+                : `Workspace: ${workspace?.name || "Choose workspace"}`
+            }
+            trigger={
+              <>
                 <WorkspaceAvatar
-                  workspace={w}
+                  workspace={projectWorkspacePending ? undefined : workspace}
                   className="workspace-initial"
                   fallback="initial"
                   ariaHidden
                 />
-                <span>{w.name}</span>
-                {w.id === workspace?.id && (
-                  <small className="current-workspace">Current</small>
-                )}
-              </Link>
-            ))}
-          </div>
-          <div className="menu-divider" />
-          {can("workspaces.create") && (
-            <button onClick={createWorkspace}>
-              <Icon name="plus" />
-              Create workspace
-            </button>
-          )}
-          <Link to="/workspaces">
-            <Icon name="layers" />
-            Manage workspaces
-          </Link>
-        </Popover>
+                <span className="selector-name">
+                  {projectWorkspacePending ? (
+                    <Skeleton width="5.5rem" />
+                  ) : (
+                    workspace?.name || "Choose workspace"
+                  )}
+                </span>
+                <Icon name="chevron" />
+              </>
+            }
+          >
+            <div className="menu-caption">Switch workspace</div>
+            <div className="workspace-options">
+              {workspaces.map((w) => (
+                <Link
+                  key={w.id}
+                  to={`/workspace/${w.id}`}
+                  aria-current={w.id === workspace?.id ? "true" : undefined}
+                >
+                  <WorkspaceAvatar
+                    workspace={w}
+                    className="workspace-initial"
+                    fallback="initial"
+                    ariaHidden
+                  />
+                  <span>{w.name}</span>
+                  {w.id === workspace?.id && (
+                    <small className="current-workspace">Current</small>
+                  )}
+                </Link>
+              ))}
+            </div>
+            <div className="menu-divider" />
+            {can("workspaces.create") && (
+              <button onClick={createWorkspace}>
+                <Icon name="plus" />
+                Create workspace
+              </button>
+            )}
+            <Link to="/workspaces">
+              <Icon name="layers" />
+              Manage workspaces
+            </Link>
+          </Popover>
+          <button
+            className="icon-button sidebar-fold"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            onClick={() => {
+              setCollapsed(!collapsed);
+              localStorage.setItem(
+                "startship-sidebar-collapsed",
+                String(!collapsed),
+              );
+            }}
+          >
+            <Icon name="sidebar" />
+          </button>
+          <button
+            className="icon-button mobile-only"
+            aria-label="Close navigation"
+            onClick={() => ui.setNavigation(false)}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
         <button
           type="button"
-          className="icon-button command-trigger"
+          className="sidebar-search command-trigger"
           aria-label="Open command palette"
           aria-haspopup="dialog"
           aria-keyshortcuts={commandKeyShortcuts}
@@ -238,6 +229,8 @@ export function DashboardLayout() {
           onClick={() => setPaletteOpen(true)}
         >
           <Icon name="search" />
+          <span>Search</span>
+          <kbd>{commandShortcut}</kbd>
         </button>
       </div>
       <div className="sidebar-body">
@@ -433,7 +426,7 @@ export function DashboardLayout() {
         <div className="dashboard-body">
           <main className={projectId ? "main project-main" : "main"}>
             <div
-              className={`content${/\/(source|environment|pipeline)$/.test(location.pathname) || /^\/system(?:\/|$)/.test(location.pathname) || /^\/workspace\/[^/]+\/settings$/.test(location.pathname) ? " content-compact" : ""}`}
+              className={`content${/\/(source|environment|pipeline|overview\/settings)$/.test(location.pathname) || /^\/system(?:\/|$)/.test(location.pathname) || /^\/workspace\/[^/]+\/settings$/.test(location.pathname) ? " content-compact" : ""}`}
             >
               <Suspense
                 fallback={
