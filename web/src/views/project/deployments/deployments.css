@@ -1,0 +1,248 @@
+/* Project → Deployments, built on the ds-* system. Tokens only, no ramp steps
+   except for status colors that the system already maps. */
+
+.deploy-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.deploy-page {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+/* ── Widget row ─────────────────────────────────────────────── */
+
+.deploy-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.deploy-stats .ds-widget {
+  min-height: 132px;
+}
+.deploy-stats .chart {
+  margin-top: auto;
+}
+.deploy-serving {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  font-size: var(--text-md);
+}
+.deploy-serving-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-1);
+  color: var(--fg-2);
+  font-size: var(--text-xs);
+}
+.deploy-serving-foot strong {
+  color: var(--fg-1);
+  font-weight: var(--weight-medium);
+}
+
+/* ── History + detail ───────────────────────────────────────── */
+
+.deploy-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.deploy-history {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 160px);
+}
+.deploy-history-list {
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  overflow: auto;
+}
+.deploy-history-row {
+  display: grid;
+  justify-content: stretch;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  min-height: 0;
+  padding: 8px 10px;
+  white-space: normal;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--fg-1);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.deploy-history-row:hover,
+.deploy-history-row:hover[data-selected] {
+  background: var(--bg-hover);
+}
+.deploy-history-row[data-selected] {
+  background: var(--bg-selected);
+}
+.deploy-history-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.deploy-history-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.deploy-history-id {
+  font-weight: var(--weight-medium);
+}
+.deploy-history-time {
+  margin-left: auto;
+  color: var(--fg-3);
+  font-size: var(--text-xs);
+}
+.deploy-history-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-left: 16px;
+  color: var(--fg-2);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.deploy-history-meta > * + *::before {
+  content: "·";
+  margin-right: 6px;
+  color: var(--fg-3);
+}
+.deploy-history-status[data-status="error"] {
+  color: var(--red-11);
+}
+.deploy-history-status[data-status="building"] {
+  color: var(--amber-11);
+}
+.deploy-history-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 140px;
+  font-family: var(--font-mono);
+}
+.deploy-history-branch .icon {
+  width: 12px;
+  height: 12px;
+}
+.deploy-history-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 0 0 16px;
+}
+
+.deploy-detail-body {
+  display: grid;
+  gap: var(--space-4);
+}
+.deploy-detail .deploy-detail-wide {
+  grid-column: span 2;
+}
+.deploy-detail .deploy-sections {
+  border-top: 1px solid var(--border-1);
+  border-radius: 0;
+  box-shadow: none;
+}
+.deploy-detail .ds-section-content:has(.ds-log) {
+  padding: 0;
+}
+
+.deploy-steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.deploy-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.deploy-steps li[data-state="failed"] {
+  color: var(--red-11);
+}
+.deploy-step-icon[data-state="done"] {
+  color: var(--green-11);
+}
+.deploy-step-icon[data-state="failed"] {
+  color: var(--red-11);
+}
+.deploy-step-icon[data-state="pending"] {
+  color: var(--fg-3);
+}
+.deploy-log-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 96px;
+  justify-content: center;
+}
+
+.deploy-empty {
+  padding: var(--space-10) var(--space-4);
+}
+
+@media (max-width: 1100px) {
+  .deploy-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .deploy-history {
+    position: static;
+    max-height: 320px;
+  }
+}
+@media (max-width: 860px) {
+  .deploy-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.deploy-failure {
+  display: grid;
+  gap: 4px;
+}
+.deploy-failure-reason {
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.deploy-skeleton-props {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.deploy-skeleton-props > div {
+  display: grid;
+  gap: var(--space-2);
+}
+.deploy-skeleton-log {
+  display: grid;
+  gap: 10px;
+  padding: var(--space-4) 14px;
+  border-top: 1px solid var(--border-1);
+}

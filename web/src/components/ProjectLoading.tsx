@@ -2,6 +2,7 @@ import { Heading } from "./Heading";
 import { Loading, Skeleton } from "./Skeleton";
 import { scopedActivityTitle } from "./ScopedActivityTabs";
 import { projectSections } from "../lib/project";
+import { DeploymentsSkeleton } from "../views/project/deployments/DeploymentsSkeleton";
 
 function HeadingLine({ width }: { width: string }) {
   return (
@@ -130,9 +131,9 @@ export function ProjectLoading({
         deployments && (
           <div className="deployment-toolbar-placeholder" aria-hidden="true">
             <Skeleton width="7rem" height="2.1875rem" />
-            <Skeleton width="7.75rem" height="2.1875rem" />
-            <Skeleton width="9.5rem" height="2.1875rem" />
-            <Skeleton width="5.5rem" height="2.1875rem" />
+            <Skeleton width="9rem" height="2rem" />
+            <Skeleton width="9.5rem" height="2rem" />
+            <Skeleton width="5.5rem" height="2rem" />
           </div>
         )
       }
@@ -170,12 +171,7 @@ export function ProjectLoading({
           <OverviewPanels />
         </>
       ) : deployments ? (
-        <div className="project-deployments">
-          <div className="panel release-history">
-            <Loading label="Loading deployment history" />
-          </div>
-          <LogSkeleton label="Loading deployment logs" />
-        </div>
+        <DeploymentsSkeleton />
       ) : (
         <Loading layout="table" label="Loading project data" />
       )}
