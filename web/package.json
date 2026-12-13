@@ -9,7 +9,9 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "format": "prettier --write src *.json *.ts index.html",
-    "format:check": "prettier --check src *.json *.ts index.html"
+    "format:check": "prettier --check src *.json *.ts index.html",
+    "canvas": "vite --host 0.0.0.0 --open /canvas.html",
+    "canvas:snapshots": "node scripts/canvas-snapshots.mjs"
   },
   "dependencies": {
     "@codemirror/lang-css": "^6.3.1",
