@@ -15,6 +15,7 @@ import type {
   Workspace,
 } from "../../services/types";
 import { MockServer } from "./runtime";
+import { installFixtures } from "./fixtures";
 
 export const ALL_PERMISSIONS = [
   "activity.view",
@@ -365,5 +366,8 @@ export function createWorld(): World {
     }))
     .onLive("oom", { events: [] })
     .onLive("deployment_hooks", []);
+
+  // Domain fixtures (project pages, workspace, system) layer on top.
+  installFixtures(world);
   return world;
 }
