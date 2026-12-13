@@ -1,0 +1,10 @@
+body { margin: 0; padding: 24px; background: #0a0a0a; font: 14px/1.5 ui-sans-serif, system-ui, sans-serif; color: #ededed; }
+.card { width: 420px; border: 1px solid #262626; border-radius: var(--radius, 8px); background: #111; overflow: hidden; }
+.head { display: flex; align-items: center; gap: 10px; padding: var(--pad, 16px); border-bottom: 1px solid #262626; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #22c55e); }
+.title { font-weight: 600; }
+.meta { margin-left: auto; color: #8f8f8f; font-size: 12px; }
+.body { padding: var(--pad, 16px); display: grid; gap: 8px; }
+.row { display: flex; justify-content: space-between; color: #a1a1a1; }
+.row b { color: #ededed; font-weight: 500; }
+.btn { margin-top: 8px; justify-self: start; padding: 6px 12px; border-radius: 6px; background: #ededed; color: #0a0a0a; font-weight: 500; }
