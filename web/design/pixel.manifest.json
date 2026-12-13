@@ -1,0 +1,7 @@
+{
+  "baseUrl": "http://localhost:5173",
+  "viewport": [1440, 900],
+  "dpr": 1,
+  "scheme": "dark",
+  "entries": []
+}

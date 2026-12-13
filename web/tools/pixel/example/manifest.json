@@ -1,0 +1,16 @@
+{
+  "viewport": [480, 320],
+  "dpr": 2,
+  "scheme": "dark",
+  "minScore": 99,
+  "entries": [
+    {
+      "name": "example-card",
+      "group": "Example",
+      "description": "Two local HTML pages with deliberate 1px padding, radius, colour and copy drift.",
+      "reference": { "page": "tools/pixel/example/reference.html", "selector": ".card" },
+      "page": "tools/pixel/example/actual.html",
+      "selector": ".card"
+    }
+  ]
+}
