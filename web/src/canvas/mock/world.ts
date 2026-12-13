@@ -19,6 +19,7 @@ import { installFixtures } from "./fixtures";
 
 export const ALL_PERMISSIONS = [
   "activity.view",
+  "apps.manage",
   "audit.view",
   "backup_destinations.manage",
   "backups.download",
@@ -35,13 +36,18 @@ export const ALL_PERMISSIONS = [
   "environment.secrets.manage",
   "environments.manage",
   "files.read",
+  "files.write",
   "firewall.view",
+  "firewall.manage",
   "integrations.view",
+  "integrations.manage",
   "logs.view",
+  "members.manage",
   "network.firewall",
   "networks.manage",
   "nodes.manage",
   "nodes.view",
+  "nodes.upgrade",
   "observability.manage",
   "placement.manage",
   "project.delete",
@@ -53,6 +59,7 @@ export const ALL_PERMISSIONS = [
   "roles.manage",
   "services.manage",
   "services.metrics.view",
+  "system.observability.manage",
   "traffic.view",
   "users.manage",
   "workspace.domains",
@@ -145,7 +152,7 @@ export function createDb() {
     display_name: "Alan",
     email: "alan@acme.dev",
     platform_admin: true,
-    platform_roles: ["admin"],
+    platform_roles: ["platform-admin"],
     permissions: ALL_PERMISSIONS,
   };
   const workspaces: Workspace[] = [

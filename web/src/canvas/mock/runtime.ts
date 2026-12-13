@@ -112,6 +112,11 @@ export class MockServer {
     return this;
   }
 
+  /** The live handler currently registered for a topic, to chain onto it. */
+  liveHandler(topic: LiveSubscription["topic"]) {
+    return this.live.get(topic);
+  }
+
   resolve(method: Method, rawPath: string, body: unknown) {
     const [path, search = ""] = rawPath.split("?");
     for (const route of this.routes) {

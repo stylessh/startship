@@ -28,17 +28,18 @@ export interface PlacedSection extends Rect {
 }
 
 /**
- * Features stack vertically as sections; each flow is a row of frames read
- * left to right, like a Figma page with one section per feature.
+ * Features sit side by side as sections; inside a section each flow is a
+ * block of frames read left to right, wrapping after `columns` frames.
  */
 export function layoutBoard(list: ResolvedFrame[]) {
   const sections: PlacedSection[] = [];
-  let y = 0;
+  let sx = 0;
+  const y = 0;
   for (const group of groupFrames(list)) {
     const section: PlacedSection = {
       feature: group.feature,
       flows: [],
-      x: 0,
+      x: sx,
       y,
       w: 0,
       h: 0,
@@ -48,10 +49,10 @@ export function layoutBoard(list: ResolvedFrame[]) {
     for (const flow of group.flows) {
       const placed: PlacedFrame[] = [];
       let top = rowY + FLOW_LABEL;
-      let right = SECTION_PAD;
+      let right = sx + SECTION_PAD;
       for (let i = 0; i < flow.frames.length; i += flow.columns) {
         const row = flow.frames.slice(i, i + flow.columns);
-        let x = SECTION_PAD;
+        let x = sx + SECTION_PAD;
         for (const frame of row) {
           placed.push({ frame, x, y: top, w: frame.width, h: frame.height });
           x += frame.width + FRAME_GAP;
@@ -63,25 +64,25 @@ export function layoutBoard(list: ResolvedFrame[]) {
       section.flows.push({
         flow: flow.flow,
         frames: placed,
-        x: SECTION_PAD,
+        x: sx + SECTION_PAD,
         y: rowY,
-        w: right - SECTION_PAD,
+        w: right - sx - SECTION_PAD,
         h: bottom - rowY,
       });
-      width = Math.max(width, right + SECTION_PAD);
+      width = Math.max(width, right + SECTION_PAD - sx);
       rowY = bottom + FLOW_GAP;
     }
     section.w = width;
     section.h = rowY - FLOW_GAP + SECTION_PAD - y;
     sections.push(section);
-    y += section.h + SECTION_GAP;
+    sx += section.w + SECTION_GAP;
   }
   const placed = sections.flatMap((s) => s.flows.flatMap((f) => f.frames));
   const bounds: Rect = {
     x: 0,
     y: 0,
-    w: Math.max(0, ...sections.map((s) => s.w)),
-    h: Math.max(0, y - SECTION_GAP),
+    w: Math.max(0, sx - SECTION_GAP),
+    h: Math.max(0, ...sections.map((s) => s.h)),
   };
   return { sections, placed, bounds };
 }

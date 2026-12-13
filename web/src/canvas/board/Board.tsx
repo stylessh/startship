@@ -19,6 +19,8 @@ type Theme = "dark" | "light";
 
 const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 4;
+/** Frames booting at the same time. */
+const MAX_LOADING = 4;
 const CAMERA_KEY = "startship-canvas-camera";
 const THEME_KEY = "startship-canvas-theme";
 const clamp = (v: number, lo: number, hi: number) =>
@@ -133,9 +135,10 @@ export function Board() {
     else if (!localStorage.getItem(CAMERA_KEY)) fitAll();
   }, [size, placedByKey, focusFrame, fitAll]);
 
-  // Mount frames once they come near the viewport; keep them alive after.
+  // Mount frames once they come near the viewport and keep them alive after.
+  // Each frame boots a whole app, so only a few load at once, nearest first.
   useEffect(() => {
-    if (!size.w) return;
+    if (!size.w || camera.zoom < 0.04) return;
     const margin = 0.5;
     const view = {
       x: (-camera.x - size.w * margin) / camera.zoom,
@@ -143,23 +146,43 @@ export function Board() {
       w: (size.w * (1 + 2 * margin)) / camera.zoom,
       h: (size.h * (1 + 2 * margin)) / camera.zoom,
     };
-    const hits = placed.filter(
-      (p) =>
-        p.x < view.x + view.w &&
-        p.x + p.w > view.x &&
-        p.y < view.y + view.h &&
-        p.y + p.h > view.y,
-    );
-    // Skip mounting when zoomed so far out that frames are thumbnails of
-    // thumbnails; a placeholder reads the same and costs nothing.
-    if (camera.zoom < 0.06) return;
+    const cx = view.x + view.w / 2;
+    const cy = view.y + view.h / 2;
+    const waiting = placed
+      .filter(
+        (p) =>
+          !mounted.has(p.frame.key) &&
+          p.x < view.x + view.w &&
+          p.x + p.w > view.x &&
+          p.y < view.y + view.h &&
+          p.y + p.h > view.y,
+      )
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x + a.w / 2 - cx, a.y + a.h / 2 - cy) -
+          Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy),
+      );
+    const loading = [...mounted].filter((key) => !ready.has(key)).length;
+    const slots = MAX_LOADING - loading;
+    if (slots <= 0 || !waiting.length) return;
     setMounted((prev) => {
-      if (hits.every((p) => prev.has(p.frame.key))) return prev;
       const next = new Set(prev);
-      hits.forEach((p) => next.add(p.frame.key));
+      waiting.slice(0, slots).forEach((p) => next.add(p.frame.key));
       return next;
     });
-  }, [camera, size, placed]);
+  }, [camera, size, placed, mounted, ready]);
+
+  useEffect(() => {
+    document
+      .querySelector('.cv-tree [aria-current="true"]')
+      ?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+
+  const markReady = useCallback(
+    (key: string) =>
+      setReady((prev) => (prev.has(key) ? prev : new Set(prev).add(key))),
+    [],
+  );
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -168,11 +191,11 @@ export function Board() {
         (f) => f.contentWindow === event.source,
       );
       const key = iframe?.dataset.key;
-      if (key) setReady((prev) => new Set(prev).add(key));
+      if (key) markReady(key);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [markReady]);
 
   // Wheel: pan by default, zoom with ctrl/⌘ (trackpad pinch sends ctrlKey).
   useEffect(() => {
@@ -254,8 +277,11 @@ export function Board() {
       if (event.key === "ArrowRight" || event.key === "n") step(1);
       if (event.key === "ArrowLeft" || event.key === "p") step(-1);
       if (event.key === "Enter" && selected) setFocused(selected);
-      if (event.key === "r" && !event.metaKey && !event.ctrlKey)
+      if (event.key === "r" && !event.metaKey && !event.ctrlKey) {
+        setReady(new Set());
+        setMounted(new Set());
         setRevision((r) => r + 1);
+      }
     };
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.code === "Space") setSpaceHeld(false);
@@ -442,6 +468,7 @@ export function Board() {
               selected={p.frame.key === selected}
               focused={p.frame.key === focused}
               onFocus={() => setFocused(p.frame.key)}
+              onStuck={() => markReady(p.frame.key)}
             />
           ))}
         </div>
@@ -468,7 +495,11 @@ export function Board() {
         </button>
         <span className="cv-sep" />
         <button
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          onClick={() => {
+            setReady(new Set());
+            setMounted(new Set());
+            setTheme(theme === "dark" ? "light" : "dark");
+          }}
           title="Theme the frames render in"
         >
           {theme === "dark" ? "Dark" : "Light"}
@@ -476,6 +507,7 @@ export function Board() {
         <button
           onClick={() => {
             setReady(new Set());
+            setMounted(new Set());
             setRevision((r) => r + 1);
           }}
           title="Reload frames (R)"
@@ -525,6 +557,7 @@ function Frame({
   selected,
   focused,
   onFocus,
+  onStuck,
 }: {
   placed: PlacedFrame;
   theme: Theme;
@@ -534,6 +567,7 @@ function Frame({
   selected: boolean;
   focused: boolean;
   onFocus: () => void;
+  onStuck: () => void;
 }) {
   const { frame, x, y, w, h } = placed;
   return (
@@ -558,6 +592,7 @@ function Frame({
         revision={revision}
         mounted={mounted}
         ready={ready}
+        onStuck={onStuck}
       />
     </div>
   );
@@ -569,13 +604,22 @@ function FrameSurface({
   revision,
   mounted,
   ready,
+  onStuck,
 }: {
   frame: ResolvedFrame;
   theme: Theme;
   revision: number;
   mounted: boolean;
   ready: boolean;
+  onStuck: () => void;
 }) {
+  // A frame that never reports ready (crash, endless request) must not hold
+  // a loading slot forever.
+  useEffect(() => {
+    if (!mounted || ready) return;
+    const id = setTimeout(onStuck, 10_000);
+    return () => clearTimeout(id);
+  }, [mounted, ready, revision, theme, onStuck]);
   return (
     <div className={`cv-surface cv-surface-${theme}`}>
       {mounted && (

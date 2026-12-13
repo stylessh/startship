@@ -48,6 +48,7 @@ kbd {
 
 /* Layers panel ----------------------------------------------------------- */
 .cv-layers {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -136,6 +137,8 @@ kbd {
 .cv-viewport {
   position: relative;
   overflow: hidden;
+  contain: strict;
+  isolation: isolate;
   cursor: default;
   touch-action: none;
   user-select: none;
