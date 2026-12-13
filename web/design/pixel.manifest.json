@@ -1,7 +1,109 @@
 {
   "baseUrl": "http://localhost:5173",
-  "viewport": [1440, 900],
+  "viewport": [
+    1440,
+    900
+  ],
   "dpr": 1,
   "scheme": "dark",
-  "entries": []
+  "entries": [
+    {
+      "name": "deployments-ready",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/ready",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-ready.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-building",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/building",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-building.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-queued",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/queued",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-queued.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-failed",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/failed",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-failed.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-empty",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/empty",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-empty.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-loading-page",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/loading-page",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-loading-page.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-loading-logs",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/loading-logs",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-loading-logs.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-long-logs",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/long-logs",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-long-logs.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-sleeping",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/sleeping",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-sleeping.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-read-only",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/read-only",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-read-only.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-ready-light",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/ready&theme=light",
+      "scheme": "light",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-ready-light.png",
+      "minScore": 99.5
+    },
+    {
+      "name": "deployments-failed-light",
+      "group": "Deployments (regression)",
+      "path": "/canvas-frame.html?frame=project/deployments/failed&theme=light",
+      "scheme": "light",
+      "waitFor": "html[data-canvas-ready]",
+      "reference": "design/references/startship/deployments-failed-light.png",
+      "minScore": 99.5
+    }
+  ]
 }
