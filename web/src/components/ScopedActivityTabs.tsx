@@ -18,7 +18,10 @@ export function ScopedActivityTabs({
   resource?: Scoped & { id: string };
 }) {
   const { can } = useSession();
-  if (!resource || !can("activity.view", resource)) return null;
+  if (!resource) return null;
+  const activity = can("activity.view", resource);
+  const settings = scope === "project";
+  if (!activity && !settings) return null;
   const base = `/${scope}/${resource.id}`;
   const section = sections[scope];
   return (
@@ -30,10 +33,18 @@ export function ScopedActivityTabs({
         <Icon name="grid" />
         {section.home}
       </NavLink>
-      <NavLink to={`${base}/activity`} end>
-        <Icon name="history" />
-        {section.activity}
-      </NavLink>
+      {settings && (
+        <NavLink to={`${base}/overview/settings`} end>
+          <Icon name="settings" />
+          Settings
+        </NavLink>
+      )}
+      {activity && (
+        <NavLink to={`${base}/activity`} end>
+          <Icon name="history" />
+          {section.activity}
+        </NavLink>
+      )}
     </nav>
   );
 }

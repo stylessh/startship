@@ -957,7 +957,7 @@
   font-size: var(--text-xs);
 }
 
-/* Widget: compact title + metric + chart slot (Warp home, Vercel overview) */
+/* Widget: compact title + metric + chart slot (overview tiles) */
 .ds-widget {
   display: flex;
   flex-direction: column;

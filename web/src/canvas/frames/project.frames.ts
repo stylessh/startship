@@ -35,6 +35,11 @@ const pages = defineFlow({
   order: 20,
   frames: [
     { id: "overview", title: "Overview", route: at("overview") },
+    {
+      id: "settings",
+      title: "Project settings",
+      route: at("overview/settings"),
+    },
     { id: "logs", title: "Logs", route: at("logs") },
     { id: "containers", title: "Containers", route: at("containers") },
     { id: "connections", title: "Connections", route: at("connections") },

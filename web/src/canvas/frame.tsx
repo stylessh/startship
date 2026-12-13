@@ -34,13 +34,13 @@ async function boot() {
   Object.assign(window, { __canvas: { frame: frame.key, world } });
   if (frame.route && !location.hash) location.hash = frame.route;
 
-  await Promise.all([
-    import("../../style.css"),
-    import("../../traffic.css"),
-    import("../../access.css"),
-    import("../styles.css"),
-    import("../uptime.css"),
-  ]);
+  // In order: later sheets settle earlier ones, like the static imports in main.tsx.
+  await import("../../style.css");
+  await import("../../traffic.css");
+  await import("../../access.css");
+  await import("../styles.css");
+  await import("../uptime.css");
+  await import("../foundation.css");
   if (frame.render) {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },

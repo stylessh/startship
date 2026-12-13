@@ -1,7 +1,7 @@
 # pixel: pixel-perfect porting tools
 
 Capture a page or component, compare it with a reference image, and inspect
-the gap in a viewer. Built for porting designs (Vercel, Linear, Warp, diffkit)
+the gap in a viewer. Built for porting designs (Vercel, Linear, diffkit)
 into the dashboard, and for catching regressions once a screen matches.
 
 Run everything from `web/`. Captures go to `design/pixel-captures/`, reports to

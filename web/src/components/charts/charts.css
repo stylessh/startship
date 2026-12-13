@@ -301,7 +301,7 @@
   background: var(--error-bg);
 }
 
-/* ---- stat widget (Warp home cards / Vercel overview tiles) ---------- */
+/* ---- stat widget (overview tiles) ---------- */
 .stat-widget {
   display: flex;
   flex-direction: column;

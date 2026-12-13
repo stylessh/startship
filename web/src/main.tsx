@@ -8,6 +8,7 @@ import "../traffic.css";
 import "../access.css";
 import "./styles.css";
 import "./uptime.css";
+import "./foundation.css";
 
 initTheme();
 watchDashboardChunks(import.meta.url);
