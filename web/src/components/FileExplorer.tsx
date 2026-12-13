@@ -8,21 +8,6 @@ import {
   type FormEvent,
   type MouseEvent,
 } from "react";
-import {
-  ArrowDownToLine,
-  Archive,
-  ChevronRight,
-  File,
-  FilePlus,
-  Folder,
-  FolderPlus,
-  HardDrive,
-  Link2,
-  MoreHorizontal,
-  RefreshCw,
-  Upload,
-  X,
-} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import type { Extension } from "@codemirror/state";
 import { request } from "../services/api";
@@ -33,6 +18,7 @@ import {
   listFiles,
   type FileEntry,
 } from "../services/files";
+import { Icon } from "./Icon";
 import { Popover } from "./Popover";
 import { ErrorMessage } from "./ui";
 import "./FileExplorer.css";
@@ -74,7 +60,7 @@ function FileMenu({
     <Popover
       id={id}
       label={`Actions for ${entry.name}`}
-      trigger={<MoreHorizontal size={16} />}
+      trigger={<Icon name="more" size={16} />}
       className="files-icon"
       menuClassName="files-menu"
     >
@@ -355,7 +341,7 @@ export default function FileExplorer({
       <header className="files-head">
         <div className="files-title">
           <span className="files-mark">
-            <HardDrive size={18} />
+            <Icon name="hard-drive" size={18} />
           </span>
           <div>
             <span className="eyebrow">FILE EXPLORER</span>
@@ -369,7 +355,7 @@ export default function FileExplorer({
           disabled={!!busy}
           onClick={close}
         >
-          <X size={18} />
+          <Icon name="close" size={18} />
         </button>
       </header>
       {edit ? (
@@ -443,7 +429,7 @@ export default function FileExplorer({
               </button>
               {parts.map((part, index) => (
                 <span key={index}>
-                  <ChevronRight size={13} />
+                  <Icon name="chevronRight" size={13} />
                   <button
                     type="button"
                     onClick={() =>
@@ -465,21 +451,21 @@ export default function FileExplorer({
               disabled={!caps?.write || !!busy}
               onClick={() => newEntry("mkdir")}
             >
-              <FolderPlus size={15} /> New folder
+              <Icon name="folder-add" size={15} /> New folder
             </button>
             <button
               type="button"
               disabled={!caps?.write || !!busy}
               onClick={() => newEntry("create")}
             >
-              <FilePlus size={15} /> New file
+              <Icon name="file-add" size={15} /> New file
             </button>
             <button
               type="button"
               disabled={!caps?.write || !selected.length || !!busy}
               onClick={compress}
             >
-              <Archive size={15} /> Compress
+              <Icon name="archive" size={15} /> Compress
             </button>
             <button
               type="button"
@@ -494,7 +480,7 @@ export default function FileExplorer({
               className="button"
               title="Download current directory as ZIP"
             >
-              <ArrowDownToLine size={15} /> Download
+              <Icon name="download" size={15} /> Download
             </a>
             <button
               type="button"
@@ -503,7 +489,7 @@ export default function FileExplorer({
               aria-label="Refresh files"
               onClick={() => void listing.refetch()}
             >
-              <RefreshCw size={15} />
+              <Icon name="refresh" size={15} />
             </button>
             <input
               ref={uploadRef}
@@ -521,7 +507,7 @@ export default function FileExplorer({
               disabled={!caps?.write || !!busy}
               onClick={() => uploadRef.current?.click()}
             >
-              <Upload size={15} /> Upload
+              <Icon name="upload" size={15} /> Upload
             </button>
           </div>
           {form && (
@@ -583,7 +569,7 @@ export default function FileExplorer({
           >
             {dragging && (
               <div className="files-drop-label">
-                <Upload size={22} /> Drop files to upload
+                <Icon name="upload" size={22} /> Drop files to upload
               </div>
             )}
             <table className="files-table">
@@ -644,17 +630,17 @@ export default function FileExplorer({
                           onClick={() => open(entry)}
                         >
                           {entry.type === "directory" ? (
-                            <Folder size={17} />
+                            <Icon name="folder" size={17} />
                           ) : isArchive(entry.name) ? (
-                            <Archive size={17} />
+                            <Icon name="archive" size={17} />
                           ) : (
-                            <File size={17} />
+                            <Icon name="file" size={17} />
                           )}
                           {entry.name}
                         </button>
                       ) : (
                         <span className="files-name" title={entry.type}>
-                          <Link2 size={17} />
+                          <Icon name="link" size={17} />
                           {entry.name}
                           {entry.link && <small> → {entry.link}</small>}
                         </span>
@@ -699,7 +685,7 @@ export default function FileExplorer({
             </table>
             {!entries.length && (
               <div className="files-empty">
-                <Folder size={22} />
+                <Icon name="folder" size={22} />
                 <strong>
                   {listing.isPending
                     ? "Loading files…"

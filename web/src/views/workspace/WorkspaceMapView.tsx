@@ -7,7 +7,6 @@ import {
 } from "react";
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { Minus, ScanLine } from "lucide-react";
 import { useDashboard } from "../../layouts/DashboardLayout";
 import { queries } from "../../services/queries";
 import {
@@ -647,7 +646,7 @@ export function WorkspaceMapView() {
                     aria-label="Zoom out"
                     title="Zoom out"
                   >
-                    <Minus aria-hidden="true" />
+                    <Icon name="minus" />
                   </button>
                   <output aria-label="Map zoom">
                     {Math.round(zoom * 100)}%
@@ -668,7 +667,7 @@ export function WorkspaceMapView() {
                     aria-label="Recenter map"
                     title="Recenter map"
                   >
-                    <ScanLine aria-hidden="true" />
+                    <Icon name="fit" />
                   </button>
                 </div>
               )}
