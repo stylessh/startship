@@ -204,7 +204,11 @@ describe("deployment history", () => {
         <DeploymentsView />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Preview · feature-x")).toBeTruthy();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Deployment history" }),
+      ).getByText("Preview · feature-x"),
+    ).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: "Redeploy selected" }),
     ).toBeNull();
@@ -219,13 +223,13 @@ describe("deployment history", () => {
     expect(
       screen
         .getByRole("button", { name: /newest/ })
-        .querySelector(".badge.sleeping"),
-    ).toHaveTextContent("sleeping");
+        .querySelector(".deploy-history-status"),
+    ).toHaveTextContent("Sleeping");
     expect(
       screen
         .getByRole("button", { name: /older/ })
-        .querySelector(".badge.failed"),
-    ).toHaveTextContent("failed");
+        .querySelector(".deploy-history-status"),
+    ).toHaveTextContent("Error");
   });
   it("marks only the deployment whose container was OOM killed", () => {
     state.oom = { events: [{ id: 1, app_id: "api", deployment_id: "c1" }] };
@@ -273,7 +277,9 @@ describe("deployment history", () => {
         <DeploymentsView />
       </MemoryRouter>,
     );
-    const header = screen.getByRole("banner");
+    const header = screen
+      .getByRole("heading", { name: "Deployments" })
+      .closest("header")!;
     const button = within(header).getByRole("button", { name });
     fireEvent.click(button);
     await waitFor(() =>

@@ -6,17 +6,30 @@ import { useUI } from "../../providers/UIProvider";
 import { request } from "../../services/api";
 import { busyRelease, hasProjectSource } from "../../lib/project";
 import { ProjectHeading } from "../../components/ProjectHeading";
-import { LogPanel, useLog } from "../../components/LogPanel";
-import { Badge } from "../../components/ui";
+import { useLog } from "../../components/LogPanel";
 import { Icon } from "../../components/Icon";
+import { Button, EmptyState, TooltipProvider } from "../../ds";
 import { HookRuns, Promotion } from "./DeploymentLifecycle";
 import { CanaryRollout, type CanaryStatus } from "./CanaryRollout";
 import { useLiveFeed } from "../../providers/LiveProvider";
 import { useOOMEvents } from "./ResourceLimits";
+import type { Release } from "../../services/types";
+import { DeploymentHistory } from "./deployments/DeploymentHistory";
+import { DeploymentDetail } from "./deployments/DeploymentDetail";
+import { DeploymentStats } from "./deployments/DeploymentStats";
+import "../../ds/styles/index.css";
+import "./deployments/deployments.css";
 
 export function DeploymentsView() {
-  const { project, releases, refresh, environment, environments } =
-      useProject(),
+  const {
+      project,
+      releases,
+      refresh,
+      environment,
+      environments,
+      containers = [],
+      routes = [],
+    } = useProject(),
     { can } = useSession(),
     ui = useUI();
   const [params, setParams] = useSearchParams();
@@ -31,10 +44,9 @@ export function DeploymentsView() {
         }
       : null,
   );
-  const selected =
-    releases.find((r) => r.id === params.get("release"))?.id ??
-    releases[0]?.id ??
-    "";
+  const selectedRelease =
+    releases.find((r) => r.id === params.get("release")) ?? releases[0];
+  const selected = selectedRelease?.id ?? "";
   const log = useLog(selected);
   const busy =
     busyRelease(releases[0]) || pending || Boolean(canary.data?.rollout);
@@ -47,6 +59,18 @@ export function DeploymentsView() {
   const target =
     environment &&
     `projects/${project.id}/environments/${environment.id}/deployments`;
+  const activeRelease =
+    releases.find((r) => r.id === project.active_deployment) ??
+    releases.find((r) => ["ready", "running"].includes(r.status));
+  const statusOf = (r: Release) =>
+    project.sleeping && r.id === project.active_deployment
+      ? "sleeping"
+      : r.status;
+  const outOfMemory = (r: Release) =>
+    oom.some(
+      (e) => e.deployment_id && r.container_releases?.includes(e.deployment_id),
+    );
+
   async function deploy(action: "clean" | "cached" | "rollback") {
     const redeploy = action === "rollback";
     if (
@@ -78,40 +102,108 @@ export function DeploymentsView() {
       setPending(false);
     }
   }
+
   return (
-    <>
+    <TooltipProvider>
       <ProjectHeading
         title="Deployments"
         actions={
-          <>
-            {!releases.find((r) => r.id === selected)?.preview_id && (
-              <button
+          <span className="ds-root deploy-actions">
+            {!selectedRelease?.preview_id && (
+              <Button
+                size="md"
+                variant="secondary"
                 disabled={
                   busy || blocked || !log.data?.redeployable || !canDeploy
                 }
                 onClick={() => ui.run(() => deploy("rollback"))}
               >
+                <Icon name="restore" />
                 {target ? "Roll back selected" : "Redeploy selected"}
-              </button>
+              </Button>
             )}
-            <button
+            <Button
+              size="md"
+              variant="secondary"
               className="deployment-cached-action"
               disabled={buildDisabled}
               onClick={() => ui.run(() => deploy("cached"))}
             >
               Re-deploy from cache
-            </button>
-            <button
-              className="primary"
+            </Button>
+            <Button
+              size="md"
+              variant="primary"
               disabled={buildDisabled}
+              loading={pending}
               onClick={() => ui.run(() => deploy("clean"))}
             >
               <Icon name="plus" />
               Deploy
-            </button>
-          </>
+            </Button>
+          </span>
         }
       />
+      <div className="ds-root deploy-page">
+        <DeploymentStats
+          releases={releases}
+          activeRelease={activeRelease}
+          activeStatus={activeRelease && statusOf(activeRelease)}
+          running={containers.filter((c) => c.status === "running").length}
+          total={containers.length}
+        />
+        {selectedRelease ? (
+          <div className="deploy-layout">
+            <DeploymentHistory
+              releases={releases}
+              selected={selected}
+              onSelect={(id) => setParams({ release: id }, { replace: true })}
+              statusOf={statusOf}
+              outOfMemory={outOfMemory}
+              active={activeRelease?.id}
+            />
+            <DeploymentDetail
+              key={selected}
+              release={selectedRelease}
+              status={statusOf(selectedRelease)}
+              active={selectedRelease.id === activeRelease?.id}
+              environment={environment}
+              containers={containers}
+              routes={routes}
+              log={{
+                text: log.data?.log,
+                status: log.data?.status,
+                loading: log.isFetching && !log.data,
+                error: log.error,
+              }}
+            />
+          </div>
+        ) : (
+          <section
+            className="ds-card deploy-empty"
+            aria-label="Deployment history"
+          >
+            <EmptyState
+              icon={<Icon name="rocket" />}
+              title="No deployments yet"
+              description={
+                hasProjectSource(project)
+                  ? "Deploy this project to build it and see the logs here."
+                  : "Connect a Git repository or upload a ZIP in Source, then deploy."
+              }
+              actions={
+                <Button
+                  variant="primary"
+                  disabled={buildDisabled}
+                  onClick={() => ui.run(() => deploy("clean"))}
+                >
+                  Deploy now
+                </Button>
+              }
+            />
+          </section>
+        )}
+      </div>
       {environment?.kind === "persistent" && (
         <CanaryRollout
           key={environment.id}
@@ -124,73 +216,14 @@ export function DeploymentsView() {
       )}
       {environment?.kind === "persistent" &&
         environments?.some(
-          (target) =>
-            target.id !== environment.id && target.kind === "persistent",
+          (other) => other.id !== environment.id && other.kind === "persistent",
         ) &&
         can("deploy", project) && (
           <Promotion key={environment.id} busy={Boolean(busy || blocked)} />
         )}
-      <div className="project-deployments">
-        <section
-          className="panel release-history"
-          aria-label="Deployment history"
-        >
-          <div className="release-directory">
-            {releases.map((r) => (
-              <button
-                key={r.id}
-                className={`release-entry select-deploy ${selected === r.id ? "selected" : ""}`}
-                aria-pressed={selected === r.id}
-                onClick={() => setParams({ release: r.id }, { replace: true })}
-              >
-                <span className="release-main">
-                  <span className="release-id">
-                    <Icon name="branch" />
-                    {r.commit?.slice(0, 7) || r.id.slice(0, 7)}
-                  </span>
-                  <Badge
-                    status={
-                      project.sleeping && r.id === project.active_deployment
-                        ? "sleeping"
-                        : r.status
-                    }
-                  />
-                </span>
-                <span className="release-meta">
-                  {r.preview_id && (
-                    <span className="badge">Preview · {r.branch}</span>
-                  )}
-                  <time>{new Date(r.created).toLocaleString()}</time>
-                  {oom.some(
-                    (e) =>
-                      e.deployment_id &&
-                      r.container_releases?.includes(e.deployment_id),
-                  ) && <span className="badge failed">Out of memory</span>}
-                  <span>
-                    {r.container_releases?.length || 0} container
-                    {r.container_releases?.length === 1 ? "" : "s"}
-                    {r.redeploy_of ? " · redeployed" : ""}
-                  </span>
-                </span>
-              </button>
-            ))}
-            {!releases.length && (
-              <p className="panel-pad small muted">
-                No project deployments yet.
-              </p>
-            )}
-          </div>
-        </section>
-        <LogPanel
-          log={log.data?.log}
-          status={log.data?.status}
-          error={log.error}
-          loading={log.isFetching && !log.data}
-        />
-      </div>
       {target && selected && environment.kind === "persistent" && (
         <HookRuns key={selected} deployment={selected} />
       )}
-    </>
+    </TooltipProvider>
   );
 }

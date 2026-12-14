@@ -102,14 +102,16 @@ it("keeps the dashboard sidebar visible when outlet data suspends", async () => 
   expect(
     screen.getByRole("complementary", { name: "Dashboard sidebar" }),
   ).toBeVisible();
-  const brand = screen.getByRole("link", { name: "Startship" });
-  expect(brand).toHaveClass("dashboard-brand");
-  expect(brand).not.toHaveClass("dashboard-brand-mark");
+  const layout = container.querySelector(".sidebar-layout")!;
+  expect(layout).not.toHaveClass("sidebar-collapsed");
+  expect(
+    screen.getAllByRole("button", { name: "Open command palette" })[0],
+  ).toBeVisible();
   try {
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    expect(brand).toHaveClass("dashboard-brand-mark");
+    expect(layout).toHaveClass("sidebar-collapsed");
     fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
-    expect(brand).not.toHaveClass("dashboard-brand-mark");
+    expect(layout).not.toHaveClass("sidebar-collapsed");
   } finally {
     localStorage.removeItem("startship-sidebar-collapsed");
   }

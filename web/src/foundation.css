@@ -1,0 +1,892 @@
+/*
+ * Foundation: primitives and page layout.
+ *
+ * Loaded last so it settles the shared primitives (buttons, fields, cards,
+ * badges, tabs) and the page frame for every screen. Sizes follow one scale:
+ * 12px meta, 13px body, 14px card titles, 20px page titles; controls are 28px
+ * (sm) or 32px (md) tall; cards sit on a ring shadow instead of a border.
+ */
+
+:root {
+  --fs-meta: 12px;
+  --fs-body: 13px;
+  --fs-title: 14px;
+  --fs-page: 20px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --page-max: 1200px;
+  --page-form: 720px;
+  --page-gutter: 32px;
+  --aside-width: 300px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --press: 0.97;
+
+  /* Ring: a hairline drawn as a shadow so it never shifts layout. */
+  --ring: 0 0 0 1px var(--line);
+}
+
+/* ---------- Type ---------- */
+
+body {
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+h1 {
+  font-size: var(--fs-page);
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  line-height: 1.3;
+  margin: 0;
+}
+h2 {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: -0.1px;
+}
+h3 {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+p {
+  font-size: var(--fs-body);
+}
+.small,
+.subtle-link,
+.app-meta,
+.eyebrow {
+  font-size: var(--fs-meta);
+}
+.eyebrow {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* ---------- Buttons ---------- */
+
+button:where(:not([class*="ds-"])),
+.button {
+  position: relative;
+  min-height: 32px;
+  height: auto;
+  padding: 0 12px;
+  gap: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  transition:
+    background-color 0.15s var(--ease-out),
+    color 0.15s var(--ease-out),
+    box-shadow 0.15s var(--ease-out),
+    scale 0.1s var(--ease-out);
+}
+button:where(:not([class*="ds-"])):hover,
+.button:hover {
+  background: var(--raised);
+  border-color: var(--line-strong);
+}
+button:where(:not([class*="ds-"])):not(:disabled):active,
+.button:active {
+  scale: var(--press);
+}
+button:where(:not([class*="ds-"])) .icon,
+.button .icon {
+  width: 16px;
+  height: 16px;
+}
+button:where(:not([class*="ds-"])).primary,
+.button.primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg-neutral);
+}
+button:where(:not([class*="ds-"])).primary:hover,
+.button.primary:hover {
+  background: color-mix(in srgb, var(--text) 86%, var(--bg-neutral));
+  border-color: color-mix(in srgb, var(--text) 86%, var(--bg-neutral));
+}
+button:where(:not([class*="ds-"])).danger,
+.button.danger {
+  background: var(--error-bg);
+  border-color: transparent;
+  color: var(--error);
+}
+.icon-button {
+  width: 28px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.icon-button:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+.subtle-link {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-weight: 500;
+}
+.subtle-link:hover {
+  background: transparent;
+  color: var(--text);
+}
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent-ink) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* ---------- Fields ---------- */
+
+input:where(:not([class*="ds-"])):not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"]
+  ),
+select:where(:not([class*="ds-"])),
+textarea:where(:not([class*="ds-"])) {
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  font-size: var(--fs-body);
+  transition: box-shadow 0.15s var(--ease-out);
+}
+input:where(:not([class*="ds-"])):not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"]
+  ):focus,
+select:where(:not([class*="ds-"])):focus,
+textarea:where(:not([class*="ds-"])):focus {
+  border-color: var(--muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 18%, transparent);
+}
+textarea:where(:not([class*="ds-"])) {
+  padding-block: 8px;
+  line-height: 1.55;
+}
+label,
+.field > span,
+.field-label {
+  font-size: var(--fs-body);
+}
+
+/* ---------- Surfaces ---------- */
+
+.panel {
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+.panel-pad {
+  padding: 20px 24px 24px;
+}
+.panel .section-head h2,
+.panel > h2 {
+  font-size: var(--fs-title);
+}
+.note {
+  border: 0;
+  border-radius: var(--radius-control);
+  box-shadow: var(--ring);
+  font-size: var(--fs-body);
+}
+.card-icon {
+  border: 0;
+  box-shadow: var(--ring);
+}
+
+/* ---------- Badges ---------- */
+
+.badge {
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  line-height: 20px;
+}
+.count {
+  border: 0;
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: var(--fs-meta);
+  background: var(--raised);
+}
+
+/* ---------- Tabs ---------- */
+
+.settings-navigation {
+  gap: 4px;
+  margin: 0 0 28px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.settings-navigation :is(a, [role="tab"]) {
+  position: relative;
+  min-height: 0;
+  padding: 0 8px 12px;
+  border: 0;
+  margin-bottom: -1px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+.settings-navigation :is(a, [role="tab"]):hover {
+  background: transparent;
+  color: var(--text);
+}
+.settings-navigation :is(a, [role="tab"])::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px -0.5px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+}
+.settings-navigation :is(a[aria-current="page"], [aria-selected="true"]) {
+  color: var(--text);
+}
+.settings-navigation
+  :is(a[aria-current="page"], [aria-selected="true"])::after {
+  background: var(--text);
+}
+.settings-navigation a .icon {
+  display: none;
+}
+
+/* ---------- Page frame ---------- */
+
+.sidebar-layout .content {
+  max-width: calc(var(--page-max) + 2 * var(--page-gutter));
+  padding: 28px var(--page-gutter) 56px;
+}
+.sidebar-layout .content-compact {
+  max-width: calc(var(--page-form) + 2 * var(--page-gutter));
+}
+
+/* Page header: title and summary on the left, page actions on the right. */
+.sidebar-layout .heading {
+  align-items: flex-start;
+  gap: 24px;
+  margin: 0 0 28px;
+}
+.heading .card-icon {
+  display: none;
+}
+.heading-copy {
+  display: grid;
+  gap: 4px;
+}
+.heading-copy > p {
+  font-size: var(--fs-body);
+  color: var(--muted);
+}
+.heading-copy .eyebrow {
+  display: none;
+}
+.heading-actions {
+  gap: 8px;
+  max-width: 60%;
+  padding-top: 0;
+}
+.heading:has(+ .settings-navigation) {
+  margin-bottom: 20px;
+}
+
+/* Sections: a heading outside the surface, then the surface. */
+.page-section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.page-section + .page-section {
+  margin-top: 36px;
+}
+.page-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+.page-section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-section-head p {
+  margin: 2px 0 0;
+}
+
+/* Main column and a properties aside. */
+.page-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--aside-width);
+  align-items: start;
+  gap: 40px;
+}
+@media (max-width: 1100px) {
+  .page-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.page-aside {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  position: sticky;
+  top: 0;
+}
+.aside-group {
+  display: grid;
+  gap: 10px;
+}
+.aside-group + .aside-group {
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.aside-group > h2 {
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Properties: muted label, value at full contrast. */
+.properties {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.properties > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+}
+.properties dt {
+  color: var(--muted);
+  font-size: var(--fs-body);
+}
+.properties dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-body);
+  overflow-wrap: anywhere;
+}
+.properties dd .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.properties dd a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.properties-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 20px 24px;
+  margin: 0;
+}
+.properties-grid > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.properties-grid dt {
+  color: var(--muted);
+  font-size: var(--fs-body);
+}
+.properties-grid dd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.properties-grid dd .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+/* Card with a header strip (title + actions) over its body. */
+.surface {
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--ring);
+  min-width: 0;
+  overflow: hidden;
+}
+.surface-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 12px 10px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.surface-head h2,
+.surface-head h3 {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 600;
+}
+.surface-body {
+  padding: 20px;
+}
+.surface-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 10px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--fs-body);
+}
+
+/* Rows: a single surface split by hairlines instead of a stack of cards. */
+.rows {
+  display: grid;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--ring);
+  overflow: hidden;
+}
+.rows > * {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 10px 20px;
+}
+.rows > * + * {
+  border-top: 1px solid var(--line);
+}
+.rows > a:hover {
+  background: color-mix(in srgb, var(--raised) 60%, transparent);
+}
+.row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.row-main > .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+.row-title {
+  display: grid;
+  min-width: 0;
+}
+.row-title strong {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-title span {
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+}
+.mono {
+  font-family: "Geist Mono Variable", ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.empty-block {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 40px 24px;
+  text-align: center;
+  border-radius: var(--radius-card);
+  box-shadow: var(--ring);
+  background: var(--panel);
+}
+.empty-block strong {
+  font-weight: 500;
+}
+.empty-block p {
+  margin: 0 0 12px;
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar {
+  padding: 10px 8px 8px;
+}
+.sidebar-head {
+  display: grid;
+  gap: 6px;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+.sidebar-head-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sidebar-head-row .workspace-selector {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 6px;
+  background: transparent;
+  box-shadow: none;
+}
+.sidebar-head-row .workspace-selector:hover {
+  background: var(--raised);
+}
+.sidebar-head-row .workspace-selector .workspace-initial {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.sidebar-head-row .popover {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-search {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 6px 0 8px;
+  gap: 8px;
+  background: var(--panel);
+  box-shadow: var(--ring);
+  color: var(--muted);
+  font-weight: 400;
+}
+.sidebar-search:hover {
+  color: var(--text);
+}
+.sidebar-search:not(:disabled):active {
+  scale: 1;
+}
+.sidebar-search .icon {
+  width: 15px;
+  height: 15px;
+}
+.sidebar-search > span {
+  flex: 1;
+  text-align: left;
+}
+.sidebar-search kbd {
+  font:
+    500 11px/18px Inter,
+    sans-serif;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--raised);
+  color: var(--muted);
+}
+.sidebar-collapsed #desktop-sidebar .sidebar-search {
+  justify-content: center;
+  padding: 0;
+}
+.sidebar-collapsed #desktop-sidebar .sidebar-search > :not(.icon),
+.sidebar-collapsed #desktop-sidebar .sidebar-head-row .selector-name,
+.sidebar-collapsed
+  #desktop-sidebar
+  .sidebar-head-row
+  .workspace-selector
+  > .icon {
+  display: none;
+}
+.sidebar-collapsed #desktop-sidebar .sidebar-head-row {
+  flex-direction: column;
+}
+.sidebar-body {
+  margin-top: 10px;
+}
+.sidebar-nav a {
+  min-height: 30px;
+  padding: 0 8px;
+  margin: 1px 0;
+  border: 0;
+  border-radius: 6px;
+  font-size: var(--fs-body);
+  font-weight: 450;
+  box-shadow: none;
+}
+.sidebar-nav .icon {
+  width: 16px;
+  height: 16px;
+}
+.sidebar-caption {
+  padding: 18px 8px 4px;
+  font-size: var(--fs-meta);
+}
+.sidebar-project {
+  margin: 12px 0 6px;
+  padding: 0 8px;
+}
+.sidebar-nav .sidebar-source {
+  font-size: var(--fs-meta);
+  min-height: 0;
+}
+.sidebar-selector {
+  box-shadow: none;
+  background: transparent;
+}
+.sidebar-selector:hover {
+  background: var(--raised);
+}
+.selector-name {
+  font-size: var(--fs-body);
+}
+
+/* ---------- Project overview ---------- */
+
+.deployment-hero .surface-body {
+  display: grid;
+  gap: 20px;
+}
+.deployment-hero .properties-grid dd .badge {
+  margin-left: 2px;
+}
+.deployment-hero-domains {
+  display: grid;
+  gap: 4px;
+}
+.deployment-hero-domains a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.deployment-hero-domains a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.status-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.status-line::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.status-line[data-tone="ok"]::before {
+  background: #3ecf6e;
+}
+.status-line[data-tone="error"]::before {
+  background: var(--error);
+}
+.status-line[data-tone="busy"]::before {
+  background: var(--warning);
+}
+.status-line[data-tone="sleep"]::before {
+  background: var(--accent-blue);
+}
+.rows > .preview-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 14px 20px;
+}
+.rows > .preview-row:first-child {
+  border-top: 0;
+}
+.rows > p {
+  display: block;
+  margin: 0;
+  padding: 16px 20px;
+}
+
+/* ---------- Deployments ---------- */
+
+/* The three stats read as one strip, not three cards. */
+.deploy-page {
+  gap: 24px;
+}
+.deploy-page .deploy-stats {
+  gap: 0;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--ring);
+  overflow: hidden;
+}
+.deploy-page .deploy-stats > .ds-widget {
+  min-height: 120px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.deploy-page .deploy-stats > .ds-widget + .ds-widget {
+  border-left: 1px solid var(--line);
+}
+
+/* History and the selected deployment share one surface: list, then detail. */
+.deploy-page .deploy-layout {
+  gap: 0;
+  align-items: stretch;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--ring);
+  overflow: hidden;
+}
+.deploy-page .deploy-layout > .ds-card {
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.deploy-page .deploy-layout > .deploy-history {
+  position: static;
+  max-height: none;
+  border-right: 1px solid var(--line);
+}
+.deploy-page .deploy-stats .ds-metric[data-size="sm"] .ds-metric-value {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+
+/* ---------- Traffic and metric history ---------- */
+
+/* A section on the page, not a card around cards. */
+.content .observability-history {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.content .observability-heading {
+  margin-bottom: 16px;
+}
+.content .observability-heading p,
+.content .observability-period,
+.content .observability-no-samples {
+  font-size: var(--fs-meta);
+}
+
+/* Range picker: one segmented control. */
+.content .traffic-window {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  box-shadow: var(--ring);
+}
+.content .traffic-window button {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-meta);
+}
+.content .traffic-window button:hover {
+  color: var(--text);
+  background: transparent;
+}
+.content .traffic-window button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--ring);
+}
+
+/* KPI strip: one surface, hairline dividers. */
+.content .traffic-summary {
+  margin-bottom: 16px;
+  padding: 18px 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: var(--ring);
+}
+.content .traffic-metric {
+  padding: 0 24px;
+}
+.content .traffic-metric:first-child {
+  padding-left: 24px;
+}
+.content .traffic-metric:last-child {
+  padding-right: 24px;
+}
+.content .traffic-metric > span,
+.content .traffic-metric p {
+  font-size: var(--fs-meta);
+}
+.content .traffic-metric strong {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  line-height: 1.35;
+}
+.content .traffic-rate {
+  font-size: 11px;
+  border-radius: 999px;
+  padding: 0 6px;
+}
+.content .traffic-panel {
+  padding: 18px 20px;
+  border: 0;
+  border-radius: var(--radius-card);
+  box-shadow: var(--ring);
+}
+.content .traffic-panel-head h2 {
+  font-size: var(--fs-body);
+}
+.content .traffic-panel-head > div > span,
+.content .traffic-unit,
+.content .traffic-legend,
+.content .traffic-status-key {
+  font-size: var(--fs-meta);
+}
+.content .traffic-legend i,
+.content .traffic-status-key i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.content .traffic-y-axis,
+.content .traffic-axis {
+  font-size: 11px;
+}

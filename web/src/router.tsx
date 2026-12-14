@@ -411,7 +411,15 @@ export const router = createHashRouter([
               },
               {
                 path: "settings",
-                element: <Navigate to="../overview" replace />,
+                element: <Navigate to="../overview/settings" replace />,
+              },
+              {
+                path: "overview/settings",
+                lazy: async () => ({
+                  Component: (
+                    await import("./views/project/ProjectSettingsView")
+                  ).ProjectSettingsView,
+                }),
               },
               {
                 path: "traffic",

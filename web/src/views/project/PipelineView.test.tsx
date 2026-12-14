@@ -205,7 +205,7 @@ describe("project pipeline", () => {
     const group = await screen.findByRole("group", { name: "Engine" });
     expect(within(group).getAllByRole("radio")).toHaveLength(3);
     expect(
-      group.querySelector(".template-icon-neutral .lucide-box"),
+      group.querySelector('.template-icon-neutral [data-icon="box"]'),
     ).toBeInTheDocument();
     expect(
       within(group).getByRole("radio", { name: "Dockerfile" }),
