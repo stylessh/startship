@@ -41,7 +41,7 @@ export function Badge({
   ...props
 }: ComponentProps<"span"> & {
   tone?: Tone;
-  appearance?: "soft" | "outline" | "square";
+  appearance?: "soft" | "outline" | "text" | "square";
   size?: "sm" | "md";
 }) {
   return (

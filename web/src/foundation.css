@@ -64,7 +64,7 @@ p {
 
 /* ---------- Buttons ---------- */
 
-button,
+button:where(:not([class*="ds-"])),
 .button {
   position: relative;
   min-height: 32px;
@@ -83,32 +83,32 @@ button,
     box-shadow 0.15s var(--ease-out),
     scale 0.1s var(--ease-out);
 }
-button:hover,
+button:where(:not([class*="ds-"])):hover,
 .button:hover {
   background: var(--raised);
   border-color: var(--line-strong);
 }
-button:not(:disabled):active,
+button:where(:not([class*="ds-"])):not(:disabled):active,
 .button:active {
   scale: var(--press);
 }
-button .icon,
+button:where(:not([class*="ds-"])) .icon,
 .button .icon {
   width: 16px;
   height: 16px;
 }
-button.primary,
+button:where(:not([class*="ds-"])).primary,
 .button.primary {
   background: var(--text);
   border-color: var(--text);
   color: var(--bg-neutral);
 }
-button.primary:hover,
+button:where(:not([class*="ds-"])).primary:hover,
 .button.primary:hover {
   background: color-mix(in srgb, var(--text) 86%, var(--bg-neutral));
   border-color: color-mix(in srgb, var(--text) 86%, var(--bg-neutral));
 }
-button.danger,
+button:where(:not([class*="ds-"])).danger,
 .button.danger {
   background: var(--error-bg);
   border-color: transparent;
@@ -148,9 +148,14 @@ button.danger,
 
 /* ---------- Fields ---------- */
 
-input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
-select,
-textarea {
+input:where(:not([class*="ds-"])):not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"]
+  ),
+select:where(:not([class*="ds-"])),
+textarea:where(:not([class*="ds-"])) {
   min-height: 32px;
   padding: 6px 10px;
   border: 1px solid var(--line-strong);
@@ -159,18 +164,18 @@ textarea {
   font-size: var(--fs-body);
   transition: box-shadow 0.15s var(--ease-out);
 }
-input:not(
+input:where(:not([class*="ds-"])):not(
     [type="checkbox"],
     [type="radio"],
     [type="range"],
     [type="color"]
   ):focus,
-select:focus,
-textarea:focus {
+select:where(:not([class*="ds-"])):focus,
+textarea:where(:not([class*="ds-"])):focus {
   border-color: var(--muted);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--muted) 18%, transparent);
 }
-textarea {
+textarea:where(:not([class*="ds-"])) {
   padding-block: 8px;
   line-height: 1.55;
 }

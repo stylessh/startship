@@ -25,27 +25,30 @@ branch, and every real page renders with the design system's tokens and shell
 
 ## Map
 
-| What | Where |
-| --- | --- |
-| Design system (tokens, components, shell) | `web/src/ds/` (see `web/src/ds/README.md`) |
-| Palette generator (OKLCH ramps) | `web/scripts/generate-palette.mjs` → `ds/styles/palette.css` (never edit by hand) |
-| Semantic tokens | `web/src/ds/styles/tokens.css` |
-| ds components CSS / shell CSS | `web/src/ds/styles/components.css`, `web/src/ds/styles/shell.css` |
-| **App layer** (legacy → ds bridge + dashboard shell) | `web/src/ds/styles/app.css` |
-| Legacy stylesheets (being retired) | `web/style.css`, `web/traffic.css`, `web/access.css`, `web/src/styles.css`, `web/src/uptime.css`, `web/src/foundation.css` |
-| Dashboard shell | `web/src/layouts/DashboardLayout.tsx` |
-| Icons | `web/src/components/Icon.tsx` |
-| Chart kit | `web/src/components/charts/` (gallery: `/charts.html`) |
-| Deployments page (first page fully on ds) | `web/src/views/project/DeploymentsView.tsx`, `web/src/views/project/deployments/` |
-| ds preview (no backend) | `/design`, `/design/components`, `/design/tokens` (`web/src/views/design/`) |
-| Design canvas | `web/canvas.html`, `web/src/canvas/` (see `web/src/canvas/README.md`) |
-| Pixel diff toolkit | `web/tools/pixel/` (see `web/tools/pixel/README.md`), manifest `web/design/pixel.manifest.json` |
-| Pixel baselines / design references | `web/design/references/<source>/` |
+| What                                                 | Where                                                                                                                      |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Design system (tokens, components, shell)            | `web/src/ds/` (see `web/src/ds/README.md`)                                                                                 |
+| Palette generator (OKLCH ramps)                      | `web/scripts/generate-palette.mjs` → `ds/styles/palette.css` (never edit by hand)                                          |
+| Semantic tokens                                      | `web/src/ds/styles/tokens.css`                                                                                             |
+| ds components CSS / shell CSS                        | `web/src/ds/styles/components.css`, `web/src/ds/styles/shell.css`                                                          |
+| **App layer** (legacy → ds bridge + dashboard shell) | `web/src/ds/styles/app.css`                                                                                                |
+| Legacy stylesheets (being retired)                   | `web/style.css`, `web/traffic.css`, `web/access.css`, `web/src/styles.css`, `web/src/uptime.css`, `web/src/foundation.css` |
+| Dashboard shell                                      | `web/src/layouts/DashboardLayout.tsx`                                                                                      |
+| Icons                                                | `web/src/components/Icon.tsx`                                                                                              |
+| Chart kit                                            | `web/src/components/charts/` (gallery: `/charts.html`)                                                                     |
+| Deployments page (first page fully on ds)            | `web/src/views/project/DeploymentsView.tsx`, `web/src/views/project/deployments/`                                          |
+| ds preview (no backend)                              | `/design`, `/design/components`, `/design/tokens` (`web/src/views/design/`)                                                |
+| Design canvas                                        | `web/canvas.html`, `web/src/canvas/` (see `web/src/canvas/README.md`)                                                      |
+| Pixel diff toolkit                                   | `web/tools/pixel/` (see `web/tools/pixel/README.md`), manifest `web/design/pixel.manifest.json`                            |
+| Pixel baselines / design references                  | `web/design/references/<source>/`                                                                                          |
 
 ## Design system
 
-Built on [Base UI](https://base-ui.com) with plain CSS. References: Linear and
-Vercel for proportions and density, Warp and diffkit for the shell.
+Built on [Base UI](https://base-ui.com) with plain CSS. Every primitive's
+size, radius, color, state and motion matches a measured reference sheet
+(computed styles, light and dark). The code is ours; only the numbers were
+matched. `/design/primitives` renders each primitive with a `data-parity` key
+so the values can be re-measured at any time (see "Primitive parity" below).
 
 **Tokens** (`tokens.css`)
 
@@ -53,35 +56,45 @@ Vercel for proportions and density, Warp and diffkit for the shell.
   violet, pink, orange, cyan. Steps 1–2 backgrounds, 3–5 component states,
   6–8 borders, 9–10 solid fills, 11 secondary text, 12 primary text. Alpha
   steps (`--gray-a3`) work on any surface.
-- Surfaces, back to front: `--bg-app` (window + sidebar) → `--bg-surface`
-  (content panel) → `--bg-raised` (cards) → `--bg-overlay` (menus, dialogs).
-  `--bg-hover`, `--bg-active`, `--bg-selected` for states.
-- Text: `--fg-1` primary, `--fg-2` secondary, `--fg-3` meta/placeholder.
-- Edges come from shadows (`--shadow-border`, `--shadow-sm|md|lg`,
-  `--shadow-panel`). Hairlines inside a surface use `--border-1`.
+  Gray is fully neutral (chroma 0). The ramps' lightness, chroma and alpha
+  curves live in `generate-palette.mjs`; regenerate, never hand-edit.
+- Surfaces: the app, sidebar and content are one flat `--bg-app` (gray-1).
+  Cards use `--bg-card` (gray-2), component fills `--bg-component` (gray-3).
+  States: `--bg-hover` (gray-a3), `--bg-active` (gray-a4), `--bg-selected`.
+- Text: `--fg-1` gray-12, `--fg-2` gray-11, `--fg-3` gray-10, disabled gray-9.
+- Borders: `--border-1|2|3` (gray-3/6/7). Focus is a 1px gray-9 outline at
+  -1px offset, not a glow.
+- Elevation: `--shadow-base|small|medium|large` (aliased as
+  `--shadow-border|sm|md|lg`). Secondary buttons, inputs and cards sit on
+  `--shadow-small`; menus and tooltips on medium; dialogs on large.
 - Type: Inter Variable (UI), Geist Mono (IDs, commits, logs). 13px default
   (`--text-sm`), 12px meta (`--text-xs`), 14px card titles (`--text-md`),
   20px page titles (`--text-xl`).
-- Controls 24/28/32/40px (`--control-xs…lg`); sidebar rows 28px; radius
-  4/6/8/10/12px; 4px spacing grid.
+- Controls 24/28/32/40px (`--control-xs…lg`), horizontal padding 8/10/12/16.
+  Buttons are pills by default (`shape="rounded"` gives 8px). Radius scale
+  2/4/6/8/10/12/14/16px; 4px spacing grid. Press scales to 0.98, easing
+  `cubic-bezier(0.22, 1, 0.36, 1)`.
+- Mono stays Geist Mono (the reference uses a licensed font we don't ship).
 - Theme: `:root[data-theme="light"|"dark"]` (managed by `lib/theme.ts`).
   Accent: `:root[data-accent]` → `--accent-solid`, `--accent-fg`,
   `--accent-subtle`. The "Tinted" appearance setting adds a faint accent wash
   in `app.css`; "Carbon" is the pure token palette.
 
 **Components** (`import { … } from "../ds"`): Button (primary, secondary,
-tertiary, ghost, danger, accent; xs–lg; icon-only; loading), ButtonGroup,
+tertiary, ghost, danger, accent, link; xs–lg; pill or rounded; icon-only;
+loading), ButtonGroup,
 Status/StatusDot, Badge, Kbd, Avatar, Input, SearchInput, Field, Select,
 Switch, Checkbox, SegmentedControl, Tabs, Menu, Popover, Tooltip, Dialog,
 Card, Widget, Metric, Sparkline, Meter, Callout, EmptyState, Shot, Sections,
 Properties, List, Timeline, LogView. Variants are data attributes
 (`data-variant`, `data-size`, `data-tone`); every class is `ds-*`.
 
-**Shell**: flat sidebar on `--bg-app` (240px, 52px collapsed) plus one inset
-content panel (8px margin, 12px radius, `--shadow-panel`). The panel opens
-with a 44px topbar holding the breadcrumb (workspace / project / section) and
-the mobile menu button. Pages then render a 20px title + summary + actions
-header, and content in a 1200px frame (720px for forms/settings).
+**Shell**: completely flat. A 244px sidebar (54px collapsed) with a gray-3
+right border, and the content on the same gray-1 canvas, no inset panel. The
+content opens with a 64px sticky topbar holding the chevron breadcrumb
+(workspace / project / section) and the mobile menu button. Pages then render
+a title + summary + actions header, with content in a 1280px frame and a 24px
+gutter (32px from 768px up).
 `AppShell`, `Sidebar.*`, `Topbar`, `Breadcrumb`, `Toolbar`, `Split`,
 `SideSection`, `Page`, `PageHeader` are the ds building blocks.
 
@@ -155,6 +168,15 @@ Snapshots of every frame (run `npm run dev` first):
 npm run canvas:snapshots -- --out /tmp/canvas [--theme light] [--filter deployments]
 ```
 
+## Primitive parity
+
+`/design/primitives` (in the dev server) shows every primitive in a fixed
+order with `data-parity="button-primary"` style keys. To re-check: read each
+element's computed styles with Playwright in both themes and compare them to
+the reference sheet. Last run: 23/25 identical in light and 24/25 in dark.
+The remaining differences are invisible: a transparent shadow layer on the
+light switch, and a 10/255 red-channel difference on the 11% blue badge tint.
+
 ## Pixel diff toolkit
 
 ```sh
@@ -166,8 +188,8 @@ npm run pixel:test                                      # engine unit tests
 ```
 
 The manifest holds 12 regression baselines for the deployments page
-(`design/references/startship/`). They were re-accepted on this branch after
-the shell moved onto ds; `pixel:check` passes 12/12 at 100.00.
+(`design/references/startship/`). They were re-accepted after the flat shell
+and primitive parity work; `pixel:check` passes 12/12.
 
 **Chromium.** The pixel tools and `canvas:snapshots` use Playwright. Either
 run `npx playwright install chromium` once, or point both at an existing

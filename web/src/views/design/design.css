@@ -276,3 +276,25 @@ body:has(.design-gallery) {
 .design-underline > div {
   height: 100%;
 }
+
+/* /design/primitives */
+.primitives {
+  display: grid;
+  gap: 12px;
+  padding: 32px;
+  background: var(--gray-1);
+  min-height: 100dvh;
+}
+.primitives-row {
+  display: grid;
+  grid-template-columns: 200px auto;
+  align-items: center;
+  gap: 24px;
+}
+.primitives-row > code {
+  color: var(--fg-3);
+  font: var(--text-xs) var(--font-mono);
+}
+.primitives-row > div {
+  justify-self: start;
+}

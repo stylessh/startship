@@ -20,7 +20,7 @@ export function Input({
   className,
   ...props
 }: Omit<ComponentProps<typeof BaseInput>, "size"> & {
-  size?: "sm" | "md";
+  size?: "xs" | "sm" | "md" | "lg";
   /** Leading icon element. */
   icon?: ReactNode;
   /** Trailing slot: a Kbd hint or a small icon button. */
@@ -112,7 +112,7 @@ export function Checkbox({
       {...props}
       className={cx("ds-checkbox", className as string)}
     >
-      <BaseCheckbox.Indicator>
+      <BaseCheckbox.Indicator className="ds-checkbox-indicator">
         <Icon name="check" />
       </BaseCheckbox.Indicator>
     </BaseCheckbox.Root>

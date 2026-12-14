@@ -4,12 +4,14 @@ import { cx } from "../cx";
 import { Tooltip } from "./Overlay";
 
 export type ButtonVariant =
-  "primary" | "secondary" | "tertiary" | "ghost" | "danger" | "accent";
+  "primary" | "secondary" | "tertiary" | "ghost" | "danger" | "accent" | "link";
 export type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 export type ButtonProps = ComponentProps<typeof BaseButton> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /** `pill` (default) or `rounded` (8px corners, for dense toolbars and groups). */
+  shape?: "pill" | "rounded";
   /** Square button that holds only an icon. Give it `tooltip` or `aria-label`. */
   iconOnly?: boolean;
   /** Quiet destructive action (pairs with ghost, secondary or tertiary). */
@@ -29,6 +31,7 @@ export type ButtonProps = ComponentProps<typeof BaseButton> & {
 export function Button({
   variant = "secondary",
   size = "md",
+  shape = "pill",
   iconOnly = false,
   intent = "neutral",
   loading = false,
@@ -52,6 +55,7 @@ export function Button({
       className={cx("ds-button", className as string)}
       data-variant={variant}
       data-size={size}
+      data-shape={shape}
       data-intent={intent === "danger" ? "danger" : undefined}
       data-icon-only={iconOnly ? "" : undefined}
     >

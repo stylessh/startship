@@ -6,15 +6,18 @@ import { setThemePreference, useAppliedTheme } from "../../lib/theme";
 import { Icon } from "../../components/Icon";
 import { DeploymentSlice } from "./DeploymentSlice";
 import { GalleryPage } from "./Gallery";
+import { PrimitivesPage } from "./Primitives";
 import type { SliceState } from "./mock";
 
-type View = "deployment" | "components" | "tokens";
+type View = "deployment" | "components" | "tokens" | "primitives";
 
 function readLocation(): { view: View; state: SliceState; chrome: boolean } {
   const [, , segment] = window.location.pathname.split("/");
   const params = new URLSearchParams(window.location.search);
   const view = (
-    ["components", "tokens"].includes(segment) ? segment : "deployment"
+    ["components", "tokens", "primitives"].includes(segment)
+      ? segment
+      : "deployment"
   ) as View;
   const state = (
     ["building", "error"].includes(params.get("state") ?? "")
@@ -29,6 +32,7 @@ function readLocation(): { view: View; state: SliceState; chrome: boolean } {
  *   /design?state=ready|building|error   deployment page slice
  *   /design/components                   component gallery
  *   /design/tokens                       tokens
+ *   /design/primitives                   every primitive, tagged for parity checks
  * Add ?theme=light|dark to force a mode and ?chrome=0 to hide the switcher
  * (for screenshots, pixel diffs and the canvas).
  */
@@ -54,6 +58,8 @@ export default function DesignApp() {
     <TooltipProvider delay={400}>
       {loc.view === "deployment" ? (
         <DeploymentSlice state={loc.state} />
+      ) : loc.view === "primitives" ? (
+        <PrimitivesPage />
       ) : (
         <GalleryPage tokens={loc.view === "tokens"} />
       )}

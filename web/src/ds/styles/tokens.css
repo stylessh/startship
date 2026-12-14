@@ -36,14 +36,16 @@
   --leading-snug: 1.35;
   --leading-normal: 1.5;
   --leading-code: 1.7;
+  --features-sans: "cv11", "ss01", "ss03" 0;
 
   --weight-normal: 400;
   --weight-book: 450;
   --weight-medium: 500;
   --weight-semibold: 600;
 
-  --tracking-tight: -0.011em;
-  --tracking-display: -0.022em;
+  /* Inter handles optical spacing; tracking stays normal. */
+  --tracking-tight: normal;
+  --tracking-display: normal;
 
   /* ── Spacing (4px base) ─────────────────────────────────────── */
   --space-0-5: 2px;
@@ -66,122 +68,122 @@
   --control-lg: 40px;
   --row-dense: 36px; /* list rows, log toolbar */
   --row-comfy: 44px;
-  --sidebar-width: 240px;
+  --sidebar-width: 244px;
+  --sidebar-rail: 54px;
   --sidebar-row: 28px;
+  --header-height: 64px;
+  --page-max: 1280px;
+  --gutter: 24px;
+  --weight-medium-plus: 550;
   --icon-xs: 12px;
   --icon-sm: 14px;
   --icon-md: 16px;
   --icon-lg: 18px;
 
   /* ── Radius ─────────────────────────────────────────────────── */
-  --radius-2xs: 3px;
+  --radius-2xs: 2px;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
-  --radius-2xl: 16px;
+  --radius-2xl: 14px;
+  --radius-3xl: 16px;
   --radius-full: 9999px;
 
   /* ── Motion ─────────────────────────────────────────────────── */
-  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-instant: 80ms;
+  --duration-instant: 0ms;
   --duration-fast: 150ms;
   --duration-normal: 200ms;
   --duration-slow: 300ms;
+  --scale-press: 0.98;
 }
 
-/* ── Semantic color: light ────────────────────────────────────── */
+/* ── Semantic color ───────────────────────────────────────────────
+ * Step roles: 1 canvas · 2 secondary canvas · 3 component bg · 4 hover ·
+ * 5 pressed · 6 border · 7 hover border · 8 strong border · 9–10 solid ·
+ * 11 secondary text · 12 primary text. One flat canvas (gray-1) for the
+ * sidebar and the page; cards and fields lift with a shadow, not a border.
+ */
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  --bg-app: var(--gray-1); /* window, sidebar, page */
+  --bg-surface: var(--gray-1); /* main page */
+  --bg-raised: var(--gray-1); /* fields, secondary buttons, menus */
+  --bg-card: var(--gray-2); /* cards resting on the page */
+  --bg-subtle: var(--gray-2);
+  --bg-inset: var(--gray-2);
+  --bg-overlay: var(--gray-1);
+  --bg-inverted: var(--gray-12);
+  --bg-component: var(--gray-3);
+
+  --bg-hover: var(--gray-a3);
+  --bg-active: var(--gray-a4);
+  --bg-muted: var(--gray-a2);
+  --bg-selected: var(--gray-3);
+
+  --fg-1: var(--gray-12);
+  --fg-2: var(--gray-11);
+  --fg-3: var(--gray-10);
+  --fg-disabled: var(--gray-9);
+  --fg-on-inverted: var(--gray-1);
+
+  --border-1: var(--gray-3); /* default line */
+  --border-2: var(--gray-6); /* strong line */
+  --border-3: var(--gray-7);
+  --focus-ring: var(--gray-9);
+}
 :root,
 :root[data-theme="light"] {
   color-scheme: light;
-
-  /* Backgrounds, from back to front */
-  --bg-app: var(--gray-2); /* window canvas + sidebar */
-  --bg-surface: var(--gray-1); /* main content panel */
-  --bg-raised: var(--gray-1); /* cards on the surface */
-  --bg-subtle: var(--gray-2); /* section headers, table heads, inset wells */
-  --bg-inset: var(--gray-2); /* code blocks, log body, fields */
-  --bg-overlay: var(--gray-1); /* menus, popovers, dialogs */
-  --bg-inverted: var(--gray-12);
-  --bg-scrim: oklch(0 0 0 / 0.32);
-
-  /* Interactive states: alpha so they work on any background */
-  --bg-hover: var(--gray-a3);
-  --bg-active: var(--gray-a4);
-  --bg-selected: var(--gray-a4);
-
-  /* Text */
-  --fg-1: var(--gray-12);
-  --fg-2: var(--gray-11);
-  --fg-3: var(--gray-9);
-  --fg-disabled: var(--gray-8);
-  --fg-on-inverted: var(--gray-1);
-
-  /* Lines */
-  --border-1: var(--gray-a4); /* hairline dividers inside surfaces */
-  --border-2: var(--gray-a6); /* control borders, panel edges */
-  --border-3: var(--gray-a8); /* hover / strong */
-  --focus-ring: var(--blue-9);
-
-  /* Elevation. The shadow carries the edge; no extra border needed. */
-  --shadow-border: 0 0 0 1px var(--gray-a5);
-  --shadow-sm:
-    0 0 0 1px var(--gray-a5), 0 1px 2px -1px oklch(0 0 0 / 0.06),
-    0 2px 4px -2px oklch(0 0 0 / 0.04);
-  --shadow-md:
-    0 0 0 1px var(--gray-a5), 0 2px 4px -2px oklch(0 0 0 / 0.06),
-    0 8px 16px -4px oklch(0 0 0 / 0.08);
-  --shadow-lg:
-    0 0 0 1px var(--gray-a5), 0 4px 8px -4px oklch(0 0 0 / 0.06),
-    0 16px 32px -8px oklch(0 0 0 / 0.12), 0 32px 64px -16px oklch(0 0 0 / 0.1);
-  --shadow-panel: 0 0 0 1px var(--gray-a4), 0 1px 2px oklch(0 0 0 / 0.04);
+  --bg-scrim: oklch(0 0 0 / 0.25);
+  --shadow-base: 0 0 0 1px oklch(0 0 0 / 0.06);
+  --shadow-small:
+    0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 1px -0.5px oklch(0 0 0 / 0.06),
+    0 3px 3px -1.5px oklch(0 0 0 / 0.06);
+  --shadow-medium:
+    0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 1px -0.5px oklch(0 0 0 / 0.06),
+    0 3px 3px -1.5px oklch(0 0 0 / 0.06), 0 6px 6px -3px oklch(0 0 0 / 0.06),
+    0 12px 12px -6px oklch(0 0 0 / 0.06);
+  --shadow-large:
+    0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 1px -0.5px oklch(0 0 0 / 0.06),
+    0 3px 3px -1.5px oklch(0 0 0 / 0.06), 0 6px 6px -3px oklch(0 0 0 / 0.06),
+    0 12px 12px -6px oklch(0 0 0 / 0.06), 0 24px 24px -12px oklch(0 0 0 / 0.06),
+    0 48px 48px -24px oklch(0 0 0 / 0.06);
+  --key-ring: inset 0 0 0 1px var(--gray-a3);
 }
-
-/* ── Semantic color: dark ─────────────────────────────────────── */
 :root[data-theme="dark"] {
   color-scheme: dark;
-
-  --bg-app: var(--gray-1);
-  --bg-surface: oklch(0.168 0.0035 270);
-  --bg-raised: var(--gray-2);
-  --bg-subtle: oklch(0.192 0.0035 270);
-  --bg-inset: var(--gray-1);
-  --bg-overlay: var(--gray-2);
-  --bg-inverted: var(--gray-12);
-  --bg-scrim: oklch(0 0 0 / 0.56);
-
-  --bg-hover: var(--gray-a3);
-  --bg-active: var(--gray-a4);
-  --bg-selected: var(--gray-a4);
-
-  --fg-1: var(--gray-12);
-  --fg-2: var(--gray-11);
-  --fg-3: var(--gray-9);
-  --fg-disabled: var(--gray-8);
-  --fg-on-inverted: var(--gray-1);
-
-  --border-1: var(--gray-a3);
-  --border-2: var(--gray-a5);
-  --border-3: var(--gray-a7);
-  --focus-ring: var(--blue-10);
-
-  --shadow-border:
-    inset 0 0 0 1px oklch(1 0 0 / 0.04), 0 0 0 1px oklch(0 0 0 / 0.4);
-  --shadow-sm:
-    inset 0 1px 0 oklch(1 0 0 / 0.035), inset 0 0 0 1px oklch(1 0 0 / 0.05),
-    0 0 0 1px oklch(0 0 0 / 0.3), 0 2px 4px oklch(0 0 0 / 0.2);
-  --shadow-md:
-    inset 0 1px 0 oklch(1 0 0 / 0.04), inset 0 0 0 1px oklch(1 0 0 / 0.06),
-    0 0 0 1px oklch(0 0 0 / 0.4), 0 4px 8px oklch(0 0 0 / 0.25),
-    0 12px 24px oklch(0 0 0 / 0.25);
-  --shadow-lg:
-    inset 0 1px 0 oklch(1 0 0 / 0.05), inset 0 0 0 1px oklch(1 0 0 / 0.07),
-    0 0 0 1px oklch(0 0 0 / 0.5), 0 8px 16px oklch(0 0 0 / 0.3),
-    0 24px 48px oklch(0 0 0 / 0.35);
-  --shadow-panel: inset 0 0 0 1px oklch(1 0 0 / 0.06);
+  --bg-scrim: oklch(0 0 0 / 0.55);
+  --shadow-base:
+    inset 0 1px 0 oklch(1 0 0 / 0.02), inset 0 0 0 1px oklch(1 0 0 / 0.02),
+    0 0 0 1px oklch(0 0 0 / 0.25);
+  --shadow-small:
+    inset 0 1px 0 oklch(1 0 0 / 0.03), inset 0 0 0 1px oklch(1 0 0 / 0.03),
+    0 0 0 1px oklch(0 0 0 / 0.1), 0 2px 2px oklch(0 0 0 / 0.1),
+    0 4px 4px oklch(0 0 0 / 0.1);
+  --shadow-medium:
+    inset 0 1px 0 oklch(1 0 0 / 0.03), inset 0 0 0 1px oklch(1 0 0 / 0.03),
+    0 0 0 1px oklch(0 0 0 / 0.1), 0 2px 2px oklch(0 0 0 / 0.1),
+    0 4px 4px oklch(0 0 0 / 0.1), 0 8px 8px oklch(0 0 0 / 0.1);
+  --shadow-large:
+    inset 0 1px 0 oklch(1 0 0 / 0.03), inset 0 0 0 1px oklch(1 0 0 / 0.03),
+    0 0 0 1px oklch(0 0 0 / 0.1), 0 2px 2px oklch(0 0 0 / 0.1),
+    0 4px 4px oklch(0 0 0 / 0.1), 0 8px 8px oklch(0 0 0 / 0.1),
+    0 16px 16px oklch(0 0 0 / 0.1), 0 32px 32px oklch(0 0 0 / 0.1);
+  --key-ring: inset 0 0 0 1px var(--white-a4);
+}
+/* Role aliases used across components */
+:root {
+  --shadow-border: var(--shadow-base);
+  --shadow-sm: var(--shadow-small);
+  --shadow-md: var(--shadow-medium);
+  --shadow-lg: var(--shadow-large);
+  --shadow-panel: none;
 }
 
 /* ── Status + accent ──────────────────────────────────────────── */
@@ -190,6 +192,7 @@
   --status-building: var(--amber-9);
   --status-queued: var(--gray-9);
   --status-error: var(--red-9);
+  --status-warning: var(--amber-9);
   --status-canceled: var(--gray-8);
   --status-info: var(--blue-9);
 
@@ -234,4 +237,10 @@
   --accent-on-solid: var(--cyan-contrast);
   --accent-subtle: var(--cyan-a3);
   --accent-fg: var(--cyan-11);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 32px;
+  }
 }
