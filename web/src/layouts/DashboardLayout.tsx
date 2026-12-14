@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Fragment,
   Suspense,
@@ -31,6 +32,7 @@ import { ProjectLoading } from "../components/ProjectLoading";
 import { Skeleton } from "../components/Skeleton";
 import { SystemUpdateLink } from "../components/SystemUpdateLink";
 import { useLiveSubscription } from "../providers/LiveProvider";
+import { Breadcrumb, Topbar } from "../ds";
 import {
   CommandPalette,
   commandKeyShortcuts,
@@ -389,6 +391,14 @@ export function DashboardLayout() {
       </div>
     </aside>
   );
+  const crumbs = breadcrumb({
+    pathname: location.pathname,
+    url,
+    workspace: projectWorkspacePending ? undefined : workspace,
+    project,
+    projectId,
+    projectSection,
+  });
   return (
     <Context.Provider
       value={{
@@ -400,7 +410,7 @@ export function DashboardLayout() {
       }}
     >
       <div
-        className={`dashboard sidebar-layout${collapsed ? " sidebar-collapsed" : ""}`}
+        className={`ds-root dashboard sidebar-layout${collapsed ? " sidebar-collapsed" : ""}`}
       >
         <div id="desktop-sidebar">{sidebar(false)}</div>
         <dialog
@@ -424,6 +434,24 @@ export function DashboardLayout() {
           project={project}
         />
         <div className="dashboard-body">
+          <Topbar
+            start={
+              <>
+                <button
+                  className="icon-button mobile-only"
+                  aria-label="Open navigation"
+                  aria-haspopup="dialog"
+                  onClick={() => ui.setNavigation(true)}
+                >
+                  <Icon name="menu" />
+                </button>
+                <Breadcrumb
+                  items={crumbs}
+                  link={({ href, ...props }) => <Link to={href} {...props} />}
+                />
+              </>
+            }
+          />
           <main className={projectId ? "main project-main" : "main"}>
             <div
               className={`content${/\/(source|environment|pipeline|overview\/settings)$/.test(location.pathname) || /^\/system(?:\/|$)/.test(location.pathname) || /^\/workspace\/[^/]+\/settings$/.test(location.pathname) ? " content-compact" : ""}`}
@@ -460,4 +488,64 @@ export function DashboardLayout() {
       </div>
     </Context.Provider>
   );
+}
+
+const workspacePages: Record<string, string> = {
+  map: "Map",
+  apps: "Apps",
+  services: "Services",
+  "env-groups": "Env Groups",
+  "build-bot": "Build Bot",
+  networks: "Networks",
+  volumes: "Volumes",
+  backups: "Backups",
+  domains: "Domains",
+  firewall: "Firewall",
+  certificates: "Certificates",
+  integrations: "Integrations",
+  members: "Members",
+  settings: "Settings",
+  marketplace: "Marketplace",
+  activity: "Activity",
+};
+
+const titleCase = (value: string) =>
+  value.replace(/[-_]/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+/** Topbar trail: workspace / project / section (ds Breadcrumb). */
+function breadcrumb({
+  pathname,
+  url,
+  workspace,
+  project,
+  projectId,
+  projectSection,
+}: {
+  pathname: string;
+  url: string;
+  workspace?: Workspace;
+  project?: Project;
+  projectId?: string;
+  projectSection: string;
+}): Array<{ label: ReactNode; href?: string }> {
+  const ws = { label: workspace?.name || "Workspace", href: url };
+  if (projectId) {
+    const section =
+      projectSections.find(([key]) => key === projectSection)?.[1] ||
+      titleCase(projectSection);
+    return [
+      ws,
+      { label: project?.name || "Project", href: `/project/${projectId}` },
+      { label: section },
+    ];
+  }
+  const [, root, , page] = pathname.split("/");
+  if (root === "workspace")
+    return page
+      ? [ws, { label: workspacePages[page] || titleCase(page) }]
+      : [ws, { label: "Projects" }];
+  if (root === "system") return [{ label: "System" }];
+  if (root === "account") return [{ label: "Account" }];
+  if (root === "workspaces") return [{ label: "Workspaces" }];
+  return [ws];
 }

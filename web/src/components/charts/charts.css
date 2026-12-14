@@ -24,7 +24,7 @@
   --chart-surface: var(--panel);
   --chart-tooltip-bg: var(--raised);
   --chart-tooltip-line: var(--line-strong);
-  --chart-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --chart-mono: var(--font-mono);
   --chart-area-opacity: 0.16;
 }
 :root[data-theme="light"] {

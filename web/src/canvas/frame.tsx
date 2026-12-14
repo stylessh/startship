@@ -35,12 +35,14 @@ async function boot() {
   if (frame.route && !location.hash) location.hash = frame.route;
 
   // In order: later sheets settle earlier ones, like the static imports in main.tsx.
+  await import("../ds/styles/index.css");
   await import("../../style.css");
   await import("../../traffic.css");
   await import("../../access.css");
   await import("../styles.css");
   await import("../uptime.css");
   await import("../foundation.css");
+  await import("../ds/styles/app.css");
   if (frame.render) {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },

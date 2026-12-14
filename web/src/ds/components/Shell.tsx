@@ -167,8 +167,15 @@ export function Topbar({
 
 export function Breadcrumb({
   items,
+  link,
 }: {
   items: Array<{ label: ReactNode; href?: string }>;
+  /** Render links through the app router, e.g. react-router's `Link`. */
+  link?: (props: {
+    href: string;
+    className: string;
+    children: ReactNode;
+  }) => ReactNode;
 }) {
   return (
     <nav aria-label="Breadcrumb">
@@ -182,9 +189,17 @@ export function Breadcrumb({
                   {item.label}
                 </span>
               ) : item.href ? (
-                <a href={item.href} className="ds-truncate">
-                  {item.label}
-                </a>
+                link ? (
+                  link({
+                    href: item.href,
+                    className: "ds-truncate",
+                    children: item.label,
+                  })
+                ) : (
+                  <a href={item.href} className="ds-truncate">
+                    {item.label}
+                  </a>
+                )
               ) : (
                 <span className="ds-truncate">{item.label}</span>
               )}

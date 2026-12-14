@@ -40,7 +40,13 @@ try {
   process.exit(1);
 }
 
-const browser = await chromium.launch();
+// PIXEL_CHROMIUM points at a Chrome/Chromium binary when Playwright's own
+// download is missing or a different version (same switch as tools/pixel).
+const browser = await chromium.launch(
+  process.env.PIXEL_CHROMIUM
+    ? { executablePath: process.env.PIXEL_CHROMIUM }
+    : {},
+);
 const board = await browser.newPage();
 await board.goto(`${base}/canvas.html`);
 await board.waitForFunction(() => Array.isArray(window.__canvasFrames));
