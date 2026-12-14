@@ -1815,9 +1815,9 @@ button.ds-widget:hover {
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-width: calc(var(--_max, var(--page-max)) + 2 * var(--gutter));
+  max-width: var(--_max, 1200px);
   margin: 0 auto;
-  padding: 24px var(--gutter) 48px;
+  padding: 20px 24px 40px;
 }
 .ds-page-header {
   display: flex;
