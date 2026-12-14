@@ -4,3 +4,6 @@
 /startship
 *.db*
 /.dev/
+
+# canvas:snapshots output (regenerate with npm run canvas:snapshots)
+/web/canvas-snapshots/
